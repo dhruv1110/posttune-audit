@@ -1,0 +1,100 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "posttune-audit"
+version = "0.1.0.dev0"
+description = "Stage-attributed, cross-runtime regression auditor and chat-template parity gate for post-training LLM pipelines."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.13"
+authors = [
+  { name = "dhruv1110", email = "dhruv1110@users.noreply.github.com" },
+]
+keywords = [
+  "llm",
+  "quantization",
+  "lora",
+  "qlora",
+  "gguf",
+  "mlx",
+  "evaluation",
+  "regression-testing",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "httpx>=0.27",
+  "jinja2>=3.1",
+  "jsonschema>=4.22",
+  "numpy>=1.26",
+  "pydantic>=2.7",
+  "rich>=13.7",
+  "safetensors>=0.4",
+  "scipy>=1.13",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+hf = [
+  "accelerate>=0.34",
+  "bitsandbytes>=0.44 ; sys_platform == 'linux'",
+  "huggingface-hub>=0.25",
+  "peft>=0.13",
+  "torch>=2.3",
+  "transformers>=4.46",
+]
+llamacpp = [
+  "llama-cpp-python>=0.3.38",
+]
+mlx = [
+  "mlx>=0.20 ; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "mlx-lm>=0.20 ; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+dev = [
+  "mkdocs-material>=9.5",
+  "mypy>=1.11",
+  "pytest>=8.2",
+  "pytest-cov>=5.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+posttune-audit = "posttune_audit.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/dhruv1110/posttune-audit"
+Repository = "https://github.com/dhruv1110/posttune-audit"
+Issues = "https://github.com/dhruv1110/posttune-audit/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/posttune_audit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+mypy_path = "src"

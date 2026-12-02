@@ -1,0 +1,35 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Testing & static analysis caches
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local audit run artifacts, private specs/plans & model binaries
+.local/
+.posttune/
+*.safetensors
+*.gguf
+*.kld
+
+# OS & editor files
+.DS_Store
+.idea/
+.vscode/
