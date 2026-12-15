@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from posttune_audit.core.schemas import (
+    ChatMessage,
     KSummary,
     SnapshotManifest,
     StageLogprobs,
@@ -22,7 +23,7 @@ def test_suite_item_requires_exclusively_messages_or_prompt() -> None:
     valid_chat = SuiteItem(
         id="json_001",
         skill="json",
-        messages=[{"role": "user", "content": "Extract Alice age 31 as JSON."}],
+        messages=[ChatMessage(role="user", content="Extract Alice age 31 as JSON.")],
         canonical_target='{"name": "Alice", "age": 31}',
     )
     assert valid_chat.messages is not None
@@ -39,7 +40,7 @@ def test_suite_item_requires_exclusively_messages_or_prompt() -> None:
         SuiteItem(
             id="both_set",
             skill="json",
-            messages=[{"role": "user", "content": "hi"}],
+            messages=[ChatMessage(role="user", content="hi")],
             prompt="hi",
             canonical_target="hello",
         )
@@ -72,15 +73,19 @@ def test_snapshot_manifest_comparability_preconditions() -> None:
         "package_version": "0.1.0.dev0",
         "created_at": datetime(2026, 12, 2, tzinfo=timezone.utc),
     }
-    m_base = SnapshotManifest(**base_kwargs)
-    m_quant = SnapshotManifest(**{**base_kwargs, "stage": StageName.QUANT})
+    m_base = SnapshotManifest.model_validate(base_kwargs)
+    m_quant = SnapshotManifest.model_validate({**base_kwargs, "stage": StageName.QUANT})
     m_base.check_comparable(m_quant)
 
-    m_bad_tok = SnapshotManifest(**{**base_kwargs, "tokenizer_hash": "ffffffffffffffffffff"})
+    m_bad_tok = SnapshotManifest.model_validate(
+        {**base_kwargs, "tokenizer_hash": "ffffffffffffffffffff"}
+    )
     with pytest.raises(ValueError, match="Tokenizer hash mismatch"):
         m_base.check_comparable(m_bad_tok)
 
-    m_bad_suite = SnapshotManifest(**{**base_kwargs, "suite_hash": "11111111111111111111"})
+    m_bad_suite = SnapshotManifest.model_validate(
+        {**base_kwargs, "suite_hash": "11111111111111111111"}
+    )
     with pytest.raises(ValueError, match="Suite hash mismatch"):
         m_base.check_comparable(m_bad_suite)
 

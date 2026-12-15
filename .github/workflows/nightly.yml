@@ -1,0 +1,95 @@
+name: Nightly Compatibility & Security
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Weekly Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lowest-direct-deps:
+    name: Lowest-Direct Dependency Bounds (Python 3.10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.10
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.10"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install lowest-direct declared dependency versions
+        run: |
+          uv venv
+          uv pip install --resolution=lowest-direct -e ".[dev]"
+
+      - name: Run unit tests against lower dependency bounds
+        run: uv run --no-sync pytest -m "not integration and not gpu"
+
+  dependency-audit:
+    name: Scheduled Dependency CVE Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Audit fresh dependency resolution with pip-audit
+        run: |
+          set -euo pipefail
+          uv venv
+          uv pip install .
+          uv pip freeze --exclude-editable | grep -Ev '^posttune-audit([= ]|$)' > /tmp/core-requirements.txt
+          uvx pip-audit -r /tmp/core-requirements.txt --no-deps --disable-pip --strict
+
+  hf-extra-cpu-smoke:
+    name: Optional [hf] Extra CPU Compatibility Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install package with CPU torch and [hf,dev] dependencies
+        run: |
+          uv venv
+          uv pip install \
+            --index-strategy unsafe-best-match \
+            --extra-index-url https://download.pytorch.org/whl/cpu \
+            -e ".[hf,dev]"
+
+      - name: Verify real [hf] imports and run test suite
+        run: |
+          set -euo pipefail
+          uv run --no-sync python -c '
+          import torch, transformers, peft, accelerate, huggingface_hub
+          from posttune_audit.adapters.hf_peft import HFAdapter, _resolve_device, _resolve_torch_dtype
+          assert _resolve_device("cpu", torch) == "cpu"
+          assert _resolve_torch_dtype("float32", torch) is torch.float32
+          print(f"HF extra OK: torch={torch.__version__}, transformers={transformers.__version__}, peft={peft.__version__}")
+          '
+          uv run --no-sync pytest -m "not integration and not gpu"

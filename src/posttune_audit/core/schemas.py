@@ -82,6 +82,22 @@ class TailMassSummary(BaseModel):
     max: float = Field(ge=0.0, le=1.0)
 
 
+class RuntimeMetadata(BaseModel):
+    """Runtime provenance metadata reported by a RuntimeAdapter."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    runtime_name: str = Field(min_length=1)
+    runtime_versions: dict[str, str]
+    dtype: str = Field(min_length=1)
+    device_class: str = Field(min_length=1)
+    model_identifier: str = Field(min_length=1)
+    revision_sha: str | None = None
+    chat_template: str | None = None
+    bos_token_id: int | None = None
+    eos_token_id: int | None = None
+
+
 class SnapshotManifest(BaseModel):
     """Frozen Snapshot Schema v1 JSON manifest sidecar."""
 

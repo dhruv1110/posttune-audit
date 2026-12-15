@@ -62,3 +62,18 @@ Snapshots store jagged candidate sets in a 1D CSR layout (`token_ids: int32`, `l
 - Bytes per candidate entry: `4 B (int32) + 4 B (float32) = 8 B`.
 - Expected size at mean $\bar{k} = 256$: $4{,}864 \times 256 \times 8\text{ B} + 40\text{ KB} \approx 10.00\text{ MB}$ ($9.54\text{ MiB}$).
 - Hard worst-case ceiling at $k_{\max} = 512$ across all positions: $4{,}864 \times 512 \times 8\text{ B} + 40\text{ KB} \approx 19.96\text{ MB}$ ($19.04\text{ MiB} < 20.0\text{ MB}$).
+
+---
+
+## 5. Measured Gate-0 Results (`Qwen/Qwen2.5-7B-Instruct`)
+
+Gate-0 was executed on `2026-12-15` against `Qwen/Qwen2.5-7B-Instruct` (`a09a35458c702b33eeacc393d103063234e8bc28`) on `builtin_fast_v1` (`64` prompts, `1,374` target+EOS positions, max target length `45` tokens). Full tables and artifact SHA-256 digests are recorded in [`docs/parity_results.md`](parity_results.md):
+
+- **Verified Storage Budget:** Actual `.safetensors` snapshots measure **`0.040–0.045 MB` (`~42 KB`)** across all variants (`mean k ≈ 2.6–3.0`, `p95 k ≈ 5–6`, `max k = 512`) — **~20,000× smaller** than `llama-perplexity`'s `853.1 MB` `.kld` dump on the identical 64-prompt corpus and well under the `20.0 MB` hard cap.
+- **Exact Containment & Bound Width (Phase A, Same-Runtime `llama.cpp`):**
+  - **100.0% (`1,374 / 1,374`)** interval containment for both `JSD` and `TVD`, and **100.0%** finite `KLD_lower <= KLD_true` soundness across `{Q8_0, Q5_K_M, Q4_K_M}` in both Live Audit and Offline Intersection modes.
+  - Live-mode mean `JSD` interval widths measure **`7.77e-5` nats (`Q8_0`)**, **`8.20e-5` nats (`Q5_K_M`)**, and **`8.11e-5` nats (`Q4_K_M`)** (`p95 ≤ 5.90e-4` nats).
+  - Live-mode `KLD_lower` tracks exact full-vocabulary `KLD` to within **`3.8e-7` nats (`Q8_0`)**, **`9.9e-6` nats (`Q5_K_M`)**, and **`4.2e-5` nats (`Q4_K_M`)** on average.
+- **Cross-Runtime Floor & Replicate Spread (Phase B):**
+  - Factor 5 intra-runtime replicate spread ($R = 5$ runs) is **`0.000`** on both `llama.cpp` Metal (`FP16`) and `transformers` MPS (`bfloat16`).
+  - Cross-runtime `transformers` (`bfloat16` MPS) vs. `llama.cpp` (`FP16` Metal) exhibits a non-zero cross-runtime floor of **`JSD ∈ [0.00396, 0.00404]`** (`Q5_K_M`: `[0.00516, 0.00525]`, `Q4_K_M`: `[0.00679, 0.00688]`), confirming that cross-runtime audits must be interpreted relative to empirically calibrated runtime baselines rather than zero.

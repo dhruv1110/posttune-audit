@@ -1,0 +1,27 @@
+site_name: posttune-audit
+site_description: Stage-attributed, cross-runtime regression auditor and chat-template parity gate for post-training LLM pipelines.
+repo_url: https://github.com/dhruv1110/posttune-audit
+repo_name: dhruv1110/posttune-audit
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+
+nav:
+  - Gate-0 Protocol: protocol.md
+  - Gate-0 Parity Results: parity_results.md
+  - Diagnostic Suite Spec: suite_spec.md
+  - Stage 0-3 Semantics: stage_semantics.md
+  - Hub License Audit: hub_license_audit.md
+  - Pre-Registered Studies:
+      - Study 1 (Injected-Fault Validation): studies/study1_preregistration.md
+      - Study 2 (Community Field Audit): studies/study2_preregistration.md

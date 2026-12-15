@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "posttune-audit"
-version = "0.1.0.dev0"
+dynamic = ["version"]
 description = "Stage-attributed, cross-runtime regression auditor and chat-template parity gate for post-training LLM pipelines."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -77,20 +77,48 @@ Homepage = "https://github.com/dhruv1110/posttune-audit"
 Repository = "https://github.com/dhruv1110/posttune-audit"
 Issues = "https://github.com/dhruv1110/posttune-audit/issues"
 
+[tool.hatch.version]
+path = "src/posttune_audit/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/posttune_audit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers --strict-config"
+markers = [
+  "unit: fast, pure-CPU unit and contract tests",
+  "integration: tests requiring optional runtimes or network/model fixtures",
+  "gpu: tests requiring CUDA or Apple Silicon Metal/MPS hardware",
+  "slow: long-running benchmark or parity tests",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["posttune_audit"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+  "@overload",
+  "^\\s*\\.\\.\\.\\s*$",
+]
 
 [tool.ruff]
 target-version = "py310"
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+"scripts/**" = ["S101", "S603"]
 
 [tool.mypy]
 python_version = "3.10"
@@ -98,3 +126,7 @@ strict = true
 warn_return_any = true
 warn_unused_configs = true
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["jsonschema", "llama_cpp", "safetensors", "safetensors.*", "torch", "transformers"]
+ignore_missing_imports = true

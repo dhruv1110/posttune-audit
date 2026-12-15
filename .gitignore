@@ -21,6 +21,7 @@ coverage.xml
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+site/
 
 # Local audit run artifacts, private specs/plans & model binaries
 .local/

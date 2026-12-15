@@ -1,0 +1,269 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quality:
+    name: Lint, Format & Type Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install development dependencies
+        run: |
+          uv venv
+          uv pip install -e ".[dev]"
+
+      - name: Run Ruff lint
+        run: uv run --no-sync ruff check src tests scripts
+
+      - name: Check Ruff formatting
+        run: uv run --no-sync ruff format --check src tests scripts
+
+      - name: Run Mypy strict type check
+        run: uv run --no-sync mypy src tests
+
+      - name: Lint GitHub Actions workflows
+        run: uvx --from actionlint-py actionlint
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+            coverage: false
+          - os: ubuntu-latest
+            python-version: "3.11"
+            coverage: false
+          - os: ubuntu-latest
+            python-version: "3.12"
+            coverage: true
+          - os: macos-latest
+            python-version: "3.12"
+            coverage: false
+          - os: windows-latest
+            python-version: "3.12"
+            coverage: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install package and dev dependencies
+        shell: bash
+        run: |
+          uv venv
+          uv pip install -e ".[dev]"
+
+      - name: Run unit tests (with coverage gate)
+        if: ${{ matrix.coverage }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --no-sync pytest \
+            -m "not integration and not gpu" \
+            --junitxml=pytest.xml \
+            --cov=posttune_audit \
+            --cov-branch \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-fail-under=85
+
+      - name: Run unit tests
+        if: ${{ !matrix.coverage }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --no-sync pytest \
+            -m "not integration and not gpu" \
+            --junitxml=pytest.xml
+
+      - name: Upload coverage and JUnit reports
+        if: ${{ matrix.coverage && always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports-ubuntu-py312
+          path: |
+            coverage.xml
+            pytest.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  build-and-smoke:
+    name: Build & Clean-Install Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Build wheel and sdist
+        run: uv build
+
+      - name: Validate distribution metadata with twine
+        run: uvx twine check dist/*
+
+      - name: Smoke test wheel installation in isolated venv
+        run: |
+          set -euo pipefail
+          uv venv /tmp/smoke-wheel
+          uv pip install --python /tmp/smoke-wheel/bin/python dist/*.whl
+          /tmp/smoke-wheel/bin/posttune-audit --version
+          /tmp/smoke-wheel/bin/python - <<'PY'
+          from pathlib import Path
+          import posttune_audit
+          from posttune_audit.core.hashing import compute_suite_hash
+          from posttune_audit.core.snapshot import load_suite
+
+          items = load_suite("builtin_fast_v1")
+          assert len(items) == 64, f"Expected 64 items, got {len(items)}"
+          expected = "4f3e0557b798b68de6764fac31b96c8284401a1c74cdf3d3368aeb63dd589451"
+          actual = compute_suite_hash(items)
+          assert actual == expected, f"Suite hash mismatch: {actual} != {expected}"
+          pkg_dir = Path(posttune_audit.__file__).resolve().parent
+          assert (pkg_dir / "py.typed").is_file(), "py.typed missing from installed wheel"
+          print(f"Wheel smoke OK: posttune-audit {posttune_audit.__version__}")
+          PY
+
+      - name: Smoke test sdist installation in isolated venv
+        run: |
+          set -euo pipefail
+          uv venv /tmp/smoke-sdist
+          uv pip install --python /tmp/smoke-sdist/bin/python dist/*.tar.gz
+          /tmp/smoke-sdist/bin/posttune-audit --version
+          /tmp/smoke-sdist/bin/python -c 'from posttune_audit.core.snapshot import load_suite; assert len(load_suite("builtin_fast_v1")) == 64'
+
+      - name: Upload built distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-artifacts
+          path: dist/
+          retention-days: 14
+
+  security:
+    name: Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Audit core runtime dependencies with pip-audit
+        run: |
+          set -euo pipefail
+          uv venv
+          uv pip install .
+          uv pip freeze --exclude-editable | grep -Ev '^posttune-audit([= ]|$)' > /tmp/core-requirements.txt
+          uvx pip-audit -r /tmp/core-requirements.txt --no-deps --disable-pip --strict
+
+  docs:
+    name: Docs Build (MkDocs Strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Build documentation strictly
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          uv venv
+          uv pip install -e ".[dev]"
+          uv run --no-sync mkdocs build --strict
+
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - quality
+      - test
+      - build-and-smoke
+      - security
+      - docs
+    steps:
+      - name: Verify all required CI jobs succeeded
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          BUILD_RESULT: ${{ needs.build-and-smoke.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+          DOCS_RESULT: ${{ needs.docs.result }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### CI Gate Summary"
+            echo ""
+            echo "| Check | Result |"
+            echo "| :--- | :--- |"
+            echo "| quality | \`${QUALITY_RESULT}\` |"
+            echo "| test | \`${TEST_RESULT}\` |"
+            echo "| build-and-smoke | \`${BUILD_RESULT}\` |"
+            echo "| security | \`${SECURITY_RESULT}\` |"
+            echo "| docs | \`${DOCS_RESULT}\` |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          for result in "${QUALITY_RESULT}" "${TEST_RESULT}" "${BUILD_RESULT}" "${SECURITY_RESULT}" "${DOCS_RESULT}"; do
+            if [ "${result}" != "success" ]; then
+              echo "CI Gate failed: at least one required job did not succeed."
+              exit 1
+            fi
+          done
+          echo "All required CI jobs passed."
