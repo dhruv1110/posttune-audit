@@ -98,3 +98,7 @@ strict = true
 warn_return_any = true
 warn_unused_configs = true
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["jsonschema", "llama_cpp", "llama_cpp.*", "safetensors", "safetensors.*"]
+ignore_missing_imports = true
