@@ -128,5 +128,5 @@ warn_unused_configs = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["jsonschema", "llama_cpp", "llama_cpp.*", "safetensors", "safetensors.*"]
+module = ["jsonschema", "llama_cpp", "safetensors", "safetensors.*", "torch", "transformers"]
 ignore_missing_imports = true
