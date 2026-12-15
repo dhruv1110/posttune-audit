@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -164,3 +165,42 @@ def test_hashing_and_teacher_forced_slicing() -> None:
     prompt_ids, target_ids = extract_teacher_forced_ids(tok, chat_item)
     assert prompt_ids[-1] == 9
     assert target_ids[-1] == 2  # EOS included via fallback since generation marker differs
+
+    assert compute_chat_template_hash(None) is None
+
+    raw_item = SuiteItem(
+        id="t2",
+        skill="factual",
+        prompt="hello",
+        canonical_target=" world",
+    )
+    raw_prompt_ids, raw_target_ids = extract_teacher_forced_ids(tok, raw_item)
+    assert raw_prompt_ids[0] == 1
+    assert raw_target_ids[-1] == 2
+
+
+def test_extract_teacher_forced_ids_handles_dict_and_batch_encoding() -> None:
+    class _BatchEncodingLike:
+        def __init__(self, ids: list[int]) -> None:
+            self.input_ids = ids
+
+    class _PrefixPreservingTokenizer(_DummyTokenizer):
+        def apply_chat_template(
+            self,
+            messages: list[dict[str, str]],
+            add_generation_prompt: bool = False,
+            tokenize: bool = True,
+        ) -> Any:
+            if add_generation_prompt:
+                return {"input_ids": [1, 10, 11]}
+            return _BatchEncodingLike([1, 10, 11, 20, 21, 2])
+
+    item = SuiteItem(
+        id="t3",
+        skill="factual",
+        messages=[ChatMessage(role="user", content="hi")],
+        canonical_target="yo",
+    )
+    p_ids, t_ids = extract_teacher_forced_ids(_PrefixPreservingTokenizer(), item)
+    assert p_ids == [1, 10, 11]
+    assert t_ids == [20, 21, 2]

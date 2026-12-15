@@ -190,9 +190,7 @@ def extract_at_candidate_ids(
             if cand_ids.size < vocab_size:
                 comp_mask = np.ones(vocab_size, dtype=bool)
                 comp_mask[cand_ids] = False
-                q_tail = float(
-                    np.clip(np.sum(np.exp(lp64[comp_mask]), dtype=np.float64), 0.0, 1.0)
-                )
+                q_tail = float(np.clip(np.sum(np.exp(lp64[comp_mask]), dtype=np.float64), 0.0, 1.0))
             else:
                 q_tail = 0.0
 

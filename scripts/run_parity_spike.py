@@ -113,9 +113,7 @@ def _ensure_ggufs(
             )
             _run_cmd([gguf_split_bin, "--merge", str(downloaded_shards[0]), str(fp16_target)])
         else:
-            raise RuntimeError(
-                f"Could not find FP16 GGUF in {gguf_repo}; available files: {files}"
-            )
+            raise RuntimeError(f"Could not find FP16 GGUF in {gguf_repo}; available files: {files}")
 
     gguf_paths["FP16"] = fp16_target
     quantize_bin = shutil.which("llama-quantize") or "/opt/homebrew/bin/llama-quantize"

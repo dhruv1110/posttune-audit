@@ -120,14 +120,10 @@ class HFAdapter:
         elif self.device == "mps":
             self._torch.mps.empty_cache()
 
-    def _forward_prompt_logits(
-        self, prompt_ids: list[int], target_ids: list[int]
-    ) -> np.ndarray:
+    def _forward_prompt_logits(self, prompt_ids: list[int], target_ids: list[int]) -> np.ndarray:
         """Run a single teacher-forced forward pass and return float32 logits [T, V]."""
         full_ids = prompt_ids + target_ids
-        input_tensor = self._torch.tensor(
-            [full_ids], dtype=self._torch.long, device=self.device
-        )
+        input_tensor = self._torch.tensor([full_ids], dtype=self._torch.long, device=self.device)
         with self._torch.inference_mode():
             outputs = self.model(input_ids=input_tensor, use_cache=False)
             # Logit at position i predicts token i+1.

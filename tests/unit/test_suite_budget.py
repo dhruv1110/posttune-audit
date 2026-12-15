@@ -7,7 +7,10 @@ from collections import Counter
 
 import jsonschema
 
+from posttune_audit.core.hashing import compute_suite_hash
 from posttune_audit.core.snapshot import load_suite
+
+FROZEN_BUILTIN_FAST_V1_HASH = "4f3e0557b798b68de6764fac31b96c8284401a1c74cdf3d3368aeb63dd589451"
 
 
 def test_builtin_fast_v1_schema_balance_and_json_gold_validity() -> None:
@@ -50,3 +53,9 @@ def test_builtin_fast_v1_worst_case_storage_budget_under_20mb() -> None:
     max_positions = 64 * 76  # 4,864
     worst_case_bytes = max_positions * 512 * 8 + 40_000
     assert worst_case_bytes < 20_000_000  # strictly < 20.0 MB decimal (and < 20.0 MiB binary)
+
+
+def test_builtin_fast_v1_canonical_hash_is_frozen() -> None:
+    """Guard against accidental edits to the frozen v1.0.0 suite (docs/suite_spec.md)."""
+    items = load_suite("builtin_fast_v1")
+    assert compute_suite_hash(items) == FROZEN_BUILTIN_FAST_V1_HASH
