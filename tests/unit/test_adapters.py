@@ -11,15 +11,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from posttune_audit.adapters import RuntimeAdapter
-from posttune_audit.adapters.hf_peft import (
-    HFAdapter,
-    _resolve_device,
-    _resolve_torch_dtype,
-)
-from posttune_audit.adapters.llamacpp_adapter import LlamaCppAdapter
+from posttune_audit.adapters import HFAdapter, LlamaCppAdapter, RuntimeAdapter
+from posttune_audit.adapters.hf import _resolve_device, _resolve_torch_dtype
+from posttune_audit.core.packing import candidate_ids_from_snapshot
 from posttune_audit.core.schemas import CapabilityTier, ChatMessage, SuiteItem
-from posttune_audit.core.snapshot import candidate_ids_from_snapshot
 
 
 class _FakeTensor:

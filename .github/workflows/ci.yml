@@ -153,8 +153,7 @@ jobs:
           /tmp/smoke-wheel/bin/python - <<'PY'
           from pathlib import Path
           import posttune_audit
-          from posttune_audit.core.hashing import compute_suite_hash
-          from posttune_audit.core.snapshot import load_suite
+          from posttune_audit import compute_suite_hash, load_suite
 
           items = load_suite("builtin_fast_v1")
           assert len(items) == 64, f"Expected 64 items, got {len(items)}"
@@ -172,7 +171,7 @@ jobs:
           uv venv /tmp/smoke-sdist
           uv pip install --python /tmp/smoke-sdist/bin/python dist/*.tar.gz
           /tmp/smoke-sdist/bin/posttune-audit --version
-          /tmp/smoke-sdist/bin/python -c 'from posttune_audit.core.snapshot import load_suite; assert len(load_suite("builtin_fast_v1")) == 64'
+          /tmp/smoke-sdist/bin/python -c 'from posttune_audit import load_suite; assert len(load_suite("builtin_fast_v1")) == 64'
 
       - name: Upload built distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -95,7 +95,7 @@ jobs:
           uv venv /tmp/release-smoke-whl
           uv pip install --python /tmp/release-smoke-whl/bin/python dist/*.whl
           /tmp/release-smoke-whl/bin/posttune-audit --version
-          /tmp/release-smoke-whl/bin/python -c 'from posttune_audit.core.snapshot import load_suite; assert len(load_suite("builtin_fast_v1")) == 64'
+          /tmp/release-smoke-whl/bin/python -c 'from posttune_audit import load_suite; assert len(load_suite("builtin_fast_v1")) == 64'
 
           uv venv /tmp/release-smoke-sdist
           uv pip install --python /tmp/release-smoke-sdist/bin/python dist/*.tar.gz

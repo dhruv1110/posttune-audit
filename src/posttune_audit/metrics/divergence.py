@@ -1,6 +1,6 @@
 """Exact float64 two-sided JSD/TVD intervals and strict lower-bound KLD estimator.
 
-Implements both partition regimes from Technical Specification §3.2:
+Implements both partition regimes documented in docs/concepts/methodology.md:
 1. Live Audit Mode (I = S_A, zero intersection loss).
 2. Offline Snapshot-vs-Snapshot Mode (I = S_A ∩ S_B, common complement I^c = V \\ I).
 """

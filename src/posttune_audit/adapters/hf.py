@@ -1,4 +1,4 @@
-"""Hugging Face transformers (+ optional PEFT) RuntimeAdapter implementation."""
+"""Hugging Face transformers RuntimeAdapter implementation (Stage 0 base models)."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from typing import Any
 
 import numpy as np
 
+from posttune_audit.core.packing import extract_at_candidate_ids, pack_adaptive_top_k
 from posttune_audit.core.schemas import (
     CapabilityTier,
     RuntimeMetadata,
     StageLogprobs,
     SuiteItem,
 )
-from posttune_audit.core.snapshot import extract_at_candidate_ids, pack_adaptive_top_k
 
 
 def _resolve_device(device: str | None, torch_mod: Any) -> str:
@@ -45,7 +45,7 @@ def _resolve_torch_dtype(dtype_name: str, torch_mod: Any) -> Any:
 
 
 class HFAdapter:
-    """Teacher-forced Stage 0 (and Stage 1/2) Hugging Face transformers adapter."""
+    """Teacher-forced Hugging Face transformers adapter for full-precision checkpoints."""
 
     def __init__(
         self,

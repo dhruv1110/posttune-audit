@@ -8,7 +8,7 @@ from collections import Counter
 import jsonschema
 
 from posttune_audit.core.hashing import compute_suite_hash
-from posttune_audit.core.snapshot import load_suite
+from posttune_audit.core.suite import load_suite
 
 FROZEN_BUILTIN_FAST_V1_HASH = "4f3e0557b798b68de6764fac31b96c8284401a1c74cdf3d3368aeb63dd589451"
 
