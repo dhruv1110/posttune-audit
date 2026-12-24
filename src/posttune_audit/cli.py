@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Annotated
+
 import typer
+from rich.console import Console
+from rich.table import Table
 
 from posttune_audit import __version__
+from posttune_audit.core.hashing import compute_suite_hash
+from posttune_audit.core.snapshot import load_snapshot
+from posttune_audit.core.suite import load_suite
+from posttune_audit.metrics.divergence import compare_snapshots
 
 app = typer.Typer(
     name="posttune-audit",
     help="Stage-attributed, cross-runtime regression auditor for post-training LLM pipelines.",
     no_args_is_help=True,
 )
+console = Console()
 
 
 def _version_callback(value: bool) -> None:
@@ -21,13 +33,188 @@ def _version_callback(value: bool) -> None:
 
 @app.callback()
 def main(
-    version: bool = typer.Option(
-        False,
-        "--version",
-        "-V",
-        callback=_version_callback,
-        is_eager=True,
-        help="Show package version and exit.",
-    ),
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-V",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show package version and exit.",
+        ),
+    ] = False,
 ) -> None:
     """posttune-audit CLI root."""
+
+
+@app.command("suite-info")
+def suite_info(
+    suite: Annotated[
+        str,
+        typer.Argument(help="Built-in suite name (e.g. builtin_fast_v1) or path to a JSONL file."),
+    ] = "builtin_fast_v1",
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit machine-readable JSON output."),
+    ] = False,
+) -> None:
+    """Inspect a built-in or custom diagnostic suite and print its canonical SHA-256 hash."""
+    try:
+        items = load_suite(suite)
+    except (FileNotFoundError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    suite_hash = compute_suite_hash(items)
+    skill_counts = dict(sorted(Counter(item.skill for item in items).items()))
+    payload = {
+        "suite": suite,
+        "num_prompts": len(items),
+        "suite_hash": suite_hash,
+        "skills": skill_counts,
+    }
+    if json_output:
+        typer.echo(json.dumps(payload, indent=2))
+        return
+
+    table = Table(title=f"Diagnostic Suite: {suite}")
+    table.add_column("Field", style="bold")
+    table.add_column("Value")
+    table.add_row("Prompts", str(len(items)))
+    table.add_row("Canonical SHA-256", suite_hash)
+    table.add_row(
+        "Skills",
+        ", ".join(f"{skill}={count}" for skill, count in skill_counts.items()),
+    )
+    console.print(table)
+
+
+@app.command("inspect")
+def inspect_snapshot(
+    snapshot: Annotated[
+        Path,
+        typer.Argument(help="Snapshot prefix, .safetensors file, or .manifest.json file."),
+    ],
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit machine-readable JSON output."),
+    ] = False,
+) -> None:
+    """Verify SHA-256 integrity and display metadata for a Snapshot Schema v1 artifact."""
+    try:
+        _logprobs, manifest = load_snapshot(snapshot)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    except ValueError as exc:
+        typer.echo(f"Integrity error: {exc}", err=True)
+        raise typer.Exit(code=3) from exc
+
+    if json_output:
+        typer.echo(manifest.model_dump_json(indent=2))
+        return
+
+    table = Table(title=f"Snapshot Manifest ({manifest.stage.value})")
+    table.add_column("Field", style="bold")
+    table.add_column("Value")
+    table.add_row("Base Model", f"{manifest.base_repo_id}@{manifest.base_revision_sha}")
+    table.add_row(
+        "Stage / Dtype / Device",
+        f"{manifest.stage.value} / {manifest.dtype} / {manifest.device_class}",
+    )
+    table.add_row(
+        "Suite", f"{manifest.suite_id} v{manifest.suite_version} ({manifest.suite_hash[:16]}...)"
+    )
+    table.add_row("Tokenizer Hash", f"{manifest.tokenizer_hash[:16]}...")
+    table.add_row("Prompts / Positions", f"{manifest.num_prompts} / {manifest.num_positions}")
+    table.add_row(
+        "Adaptive Top-k (min/mean/p95/max)",
+        f"{manifest.k_summary.min} / {manifest.k_summary.mean:.2f} / "
+        f"{manifest.k_summary.p95:.1f} / {manifest.k_summary.max}",
+    )
+    table.add_row(
+        "Tail Mass (mean/p95/max)",
+        f"{manifest.tail_mass_summary.mean:.2e} / "
+        f"{manifest.tail_mass_summary.p95:.2e} / {manifest.tail_mass_summary.max:.2e}",
+    )
+    table.add_row("Artifact SHA-256", f"{manifest.artifact_sha256[:16]}... (verified)")
+    console.print(table)
+
+
+@app.command("diff")
+def diff_snapshots(
+    snapshot_a: Annotated[
+        Path,
+        typer.Argument(
+            help="Reference snapshot (Stage A) prefix, .safetensors, or .manifest.json."
+        ),
+    ],
+    snapshot_b: Annotated[
+        Path,
+        typer.Argument(help="Target snapshot (Stage B) prefix, .safetensors, or .manifest.json."),
+    ],
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit machine-readable JSON output."),
+    ] = False,
+) -> None:
+    """Compare two saved snapshots (Offline Intersection Mode) with hard comparability checks."""
+    try:
+        logprobs_a, manifest_a = load_snapshot(snapshot_a)
+        logprobs_b, manifest_b = load_snapshot(snapshot_b)
+    except FileNotFoundError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    except ValueError as exc:
+        typer.echo(f"Integrity error: {exc}", err=True)
+        raise typer.Exit(code=3) from exc
+
+    try:
+        manifest_a.check_comparable(manifest_b)
+    except ValueError as exc:
+        typer.echo(f"Comparability precondition failed: {exc}", err=True)
+        raise typer.Exit(code=3) from exc
+
+    summary = compare_snapshots(logprobs_a, logprobs_b)
+    payload = {
+        "mode": summary.mode,
+        "stage_a": manifest_a.stage.value,
+        "stage_b": manifest_b.stage.value,
+        "num_prompts": summary.num_prompts,
+        "num_positions": summary.num_positions,
+        "jsd_lower_mean": summary.jsd_lower_mean,
+        "jsd_upper_mean": summary.jsd_upper_mean,
+        "jsd_width_mean": summary.jsd_width_mean,
+        "tvd_lower_mean": summary.tvd_lower_mean,
+        "tvd_upper_mean": summary.tvd_upper_mean,
+        "kld_lower_mean": summary.kld_lower_mean,
+        "kld_lower_p95": summary.kld_lower_p95,
+        "top1_flip_rate": summary.top1_flip_rate,
+    }
+    if json_output:
+        typer.echo(json.dumps(payload, indent=2))
+        return
+
+    table = Table(
+        title=f"Snapshot Diff: {manifest_a.stage.value} ({manifest_a.dtype}) -> "
+        f"{manifest_b.stage.value} ({manifest_b.dtype})"
+    )
+    table.add_column("Metric", style="bold")
+    table.add_column("Value")
+    table.add_row("Mode", summary.mode)
+    table.add_row("Prompts / Positions", f"{summary.num_prompts} / {summary.num_positions}")
+    table.add_row(
+        "Mean JSD Interval (nats)",
+        f"[{summary.jsd_lower_mean:.6f}, {summary.jsd_upper_mean:.6f}] "
+        f"(width {summary.jsd_width_mean:.2e})",
+    )
+    table.add_row(
+        "Mean TVD Interval",
+        f"[{summary.tvd_lower_mean:.6f}, {summary.tvd_upper_mean:.6f}]",
+    )
+    table.add_row(
+        "KLD Lower Bound (mean / p95)",
+        f"{summary.kld_lower_mean:.6f} / {summary.kld_lower_p95:.6f}",
+    )
+    table.add_row("Top-1 Flip Rate", f"{summary.top1_flip_rate:.2%}")
+    console.print(table)

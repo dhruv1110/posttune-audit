@@ -1,4 +1,4 @@
-"""Gate-0 Parity Spike runner (docs/protocol.md).
+"""Gate-0 Parity Spike runner (docs/research/protocol.md).
 
 Measures exact two-sided JSD/TVD interval containment, KLD lower-bound soundness,
 CSR <20 MB snapshot sizes, upstream llama-perplexity KLD cross-check, cross-runtime
@@ -21,22 +21,21 @@ from typing import Any
 import numpy as np
 
 from posttune_audit import __version__
-from posttune_audit.adapters.hf_peft import HFAdapter
-from posttune_audit.adapters.llamacpp_adapter import LlamaCppAdapter
+from posttune_audit.adapters.hf import HFAdapter
+from posttune_audit.adapters.llamacpp import LlamaCppAdapter
 from posttune_audit.core.hashing import (
     compute_chat_template_hash,
     compute_suite_hash,
     compute_tokenizer_hash,
-    extract_teacher_forced_ids,
 )
+from posttune_audit.core.packing import candidate_ids_from_snapshot
 from posttune_audit.core.schemas import StageName
 from posttune_audit.core.snapshot import (
-    candidate_ids_from_snapshot,
-    load_suite,
     save_snapshot,
     sha256_file,
     summarize_stage_logprobs,
 )
+from posttune_audit.core.suite import extract_teacher_forced_ids, load_suite
 from posttune_audit.metrics.divergence import (
     compare_live,
     compare_snapshots,

@@ -87,7 +87,7 @@ jobs:
           set -euo pipefail
           uv run --no-sync python -c '
           import torch, transformers, peft, accelerate, huggingface_hub
-          from posttune_audit.adapters.hf_peft import HFAdapter, _resolve_device, _resolve_torch_dtype
+          from posttune_audit.adapters.hf import HFAdapter, _resolve_device, _resolve_torch_dtype
           assert _resolve_device("cpu", torch) == "cpu"
           assert _resolve_torch_dtype("float32", torch) is torch.float32
           print(f"HF extra OK: torch={torch.__version__}, transformers={transformers.__version__}, peft={peft.__version__}")

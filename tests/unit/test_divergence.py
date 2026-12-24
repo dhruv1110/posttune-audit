@@ -7,13 +7,13 @@ import math
 import numpy as np
 import pytest
 
-from posttune_audit.core.schemas import StageLogprobs
-from posttune_audit.core.snapshot import (
-    _stable_log_softmax,
+from posttune_audit.core.packing import (
     candidate_ids_from_snapshot,
     extract_at_candidate_ids,
     pack_adaptive_top_k,
+    stable_log_softmax,
 )
+from posttune_audit.core.schemas import StageLogprobs
 from posttune_audit.metrics.divergence import (
     LN2,
     compare_live,
@@ -99,8 +99,8 @@ def test_monte_carlo_containment_live_and_offline(drift_scale: float) -> None:
         np.float32
     )
 
-    lp_p_full = np.stack([_stable_log_softmax(logits_p[i]) for i in range(num_positions)], axis=0)
-    lp_q_full = np.stack([_stable_log_softmax(logits_q[i]) for i in range(num_positions)], axis=0)
+    lp_p_full = np.stack([stable_log_softmax(logits_p[i]) for i in range(num_positions)], axis=0)
+    lp_q_full = np.stack([stable_log_softmax(logits_q[i]) for i in range(num_positions)], axis=0)
     truth = compute_full_vocab_reference(lp_p_full, lp_q_full)
 
     snap_p = pack_adaptive_top_k([logits_p], mass_threshold=0.999, k_max=256)
@@ -148,8 +148,8 @@ def test_ultra_peaked_softmax_avoids_float32_tail_cancellation_kld_inf() -> None
     logits_q[0, 0] = 0.0
     logits_q[0, 1] = -0.36
 
-    lp_p = _stable_log_softmax(logits_p[0])[None, :]
-    lp_q = _stable_log_softmax(logits_q[0])[None, :]
+    lp_p = stable_log_softmax(logits_p[0])[None, :]
+    lp_q = stable_log_softmax(logits_q[0])[None, :]
     truth = compute_full_vocab_reference(lp_p, lp_q)
 
     snap_p = pack_adaptive_top_k([logits_p], mass_threshold=0.999, k_max=512)

@@ -8,16 +8,16 @@ from typing import Any
 
 import numpy as np
 
+from posttune_audit.core.packing import (
+    extract_at_candidate_ids,
+    pack_adaptive_top_k,
+    stable_log_softmax,
+)
 from posttune_audit.core.schemas import (
     CapabilityTier,
     RuntimeMetadata,
     StageLogprobs,
     SuiteItem,
-)
-from posttune_audit.core.snapshot import (
-    _stable_log_softmax,
-    extract_at_candidate_ids,
-    pack_adaptive_top_k,
 )
 
 
@@ -131,7 +131,7 @@ class LlamaCppAdapter:
         prompt_ids_list: list[list[int]],
         target_ids_list: list[list[int]],
     ) -> tuple[np.ndarray, float]:
-        """Return full-vocabulary natural logprobs [T_total, V] in float32 for Gate-0 spike."""
+        """Return full-vocabulary natural logprobs [T_total, V] in float32 for validation spikes."""
         if len(prompt_ids_list) != len(target_ids_list):
             raise ValueError("prompt_ids_list and target_ids_list must have identical length.")
 
@@ -141,7 +141,7 @@ class LlamaCppAdapter:
             logits = self._eval_prompt_logits(p_ids, t_ids)
             lp = np.empty_like(logits, dtype=np.float32)
             for i in range(logits.shape[0]):
-                lp[i] = _stable_log_softmax(logits[i]).astype(np.float32)
+                lp[i] = stable_log_softmax(logits[i]).astype(np.float32)
             lp_chunks.append(lp)
         elapsed = time.perf_counter() - t0
         return np.vstack(lp_chunks), elapsed

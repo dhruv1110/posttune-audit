@@ -13,17 +13,15 @@ from posttune_audit.core.hashing import (
     compute_chat_template_hash,
     compute_suite_hash,
     compute_tokenizer_hash,
-    extract_teacher_forced_ids,
 )
-from posttune_audit.core.schemas import ChatMessage, StageName, SuiteItem
-from posttune_audit.core.snapshot import (
+from posttune_audit.core.packing import (
     candidate_ids_from_snapshot,
     extract_at_candidate_ids,
-    load_snapshot,
-    load_suite,
     pack_adaptive_top_k,
-    save_snapshot,
 )
+from posttune_audit.core.schemas import ChatMessage, StageName, SuiteItem
+from posttune_audit.core.snapshot import load_snapshot, save_snapshot
+from posttune_audit.core.suite import extract_teacher_forced_ids, load_suite
 
 
 def test_pack_adaptive_top_k_covers_mass_threshold_and_clamps_k_max() -> None:

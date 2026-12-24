@@ -67,7 +67,7 @@ Snapshots store jagged candidate sets in a 1D CSR layout (`token_ids: int32`, `l
 
 ## 5. Measured Gate-0 Results (`Qwen/Qwen2.5-7B-Instruct`)
 
-Gate-0 was executed on `2026-12-15` against `Qwen/Qwen2.5-7B-Instruct` (`a09a35458c702b33eeacc393d103063234e8bc28`) on `builtin_fast_v1` (`64` prompts, `1,374` target+EOS positions, max target length `45` tokens). Full tables and artifact SHA-256 digests are recorded in [`docs/parity_results.md`](parity_results.md):
+Gate-0 was executed on `2026-12-15` against `Qwen/Qwen2.5-7B-Instruct` (`a09a35458c702b33eeacc393d103063234e8bc28`) on `builtin_fast_v1` (`64` prompts, `1,374` target+EOS positions, max target length `45` tokens). Full tables and artifact SHA-256 digests are recorded in [`docs/research/parity_results.md`](parity_results.md):
 
 - **Verified Storage Budget:** Actual `.safetensors` snapshots measure **`0.040–0.045 MB` (`~42 KB`)** across all variants (`mean k ≈ 2.6–3.0`, `p95 k ≈ 5–6`, `max k = 512`) — **~20,000× smaller** than `llama-perplexity`'s `853.1 MB` `.kld` dump on the identical 64-prompt corpus and well under the `20.0 MB` hard cap.
 - **Exact Containment & Bound Width (Phase A, Same-Runtime `llama.cpp`):**

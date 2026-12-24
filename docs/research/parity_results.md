@@ -1,7 +1,7 @@
 # Gate-0 Parity Spike Results (`parity_results.md`)
 
 **Execution Timestamp (UTC):** `2026-12-15T02:55:25Z`  
-**Protocol Reference:** [`docs/protocol.md`](protocol.md)  
+**Protocol Reference:** [`docs/research/protocol.md`](protocol.md)  
 **Reproduction Command:**
 ```bash
 .venv/bin/python scripts/run_parity_spike.py --out-dir .posttune/gate0_spike --replicates 5 --hf-dtype bfloat16
