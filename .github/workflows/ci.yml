@@ -52,7 +52,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -142,7 +142,7 @@ jobs:
         run: uv build
 
       - name: Validate distribution metadata with twine
-        run: uvx twine check dist/*
+        run: uvx twine check --strict dist/*
 
       - name: Smoke test wheel installation in isolated venv
         run: |
@@ -150,6 +150,13 @@ jobs:
           uv venv /tmp/smoke-wheel
           uv pip install --python /tmp/smoke-wheel/bin/python dist/*.whl
           /tmp/smoke-wheel/bin/posttune-audit --version
+          /tmp/smoke-wheel/bin/posttune-audit demo --out /tmp/gguf-demo
+          /tmp/smoke-wheel/bin/posttune-audit check-template --strict \
+            --base /tmp/gguf-demo --gguf /tmp/gguf-demo/unchanged.gguf
+          /tmp/smoke-wheel/bin/posttune-audit check-template --json \
+            --base /tmp/gguf-demo --gguf /tmp/gguf-demo/missing.gguf \
+            > demo-review.json
+          python -c 'import json; assert json.load(open("demo-review.json"))["status"] == "REVIEW"'
           /tmp/smoke-wheel/bin/python - <<'PY'
           from pathlib import Path
           import posttune_audit
@@ -165,12 +172,22 @@ jobs:
           print(f"Wheel smoke OK: posttune-audit {posttune_audit.__version__}")
           PY
 
+      - name: Save the synthetic example report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-review
+          path: demo-review.json
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Smoke test sdist installation in isolated venv
         run: |
           set -euo pipefail
           uv venv /tmp/smoke-sdist
           uv pip install --python /tmp/smoke-sdist/bin/python dist/*.tar.gz
           /tmp/smoke-sdist/bin/posttune-audit --version
+          /tmp/smoke-sdist/bin/posttune-audit demo
           /tmp/smoke-sdist/bin/python -c 'from posttune_audit import load_suite; assert len(load_suite("builtin_fast_v1")) == 64'
 
       - name: Upload built distributions

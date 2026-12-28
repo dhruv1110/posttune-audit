@@ -1,37 +1,31 @@
-# posttune-audit
+---
+title: Check a converted model
+description: Compare a GGUF file with its source, check chat formatting and test whether the converted model still returns valid JSON.
+hide:
+  - toc
+---
 
-**Pinpoint which post-training stage broke your LLM — from ~42 KB portable snapshots.**
+# Your model worked before conversion. What changed?
 
-`posttune-audit` is a cross-runtime regression auditor for open-weight LLM post-training pipelines. Instead of only telling you whether a final quantized model got worse, it captures compact, SHA-256-verified teacher-forced log-probability snapshots at each stage of your pipeline:
+**posttune-audit** checks the rules an app uses to format chat messages and end replies. Compare a public GGUF file with the original model before downloading the whole file. If you have both models, you can also measure changes in their predictions.
 
-```text
-Stage 0 (Base Model)
-   │  Factor 1: Fine-tuning shift & forgetting
-   ▼
-Stage 1 (LoRA / QLoRA / DoRA Adapter)
-   │  Factor 2: Adapter merge distortion
-   ▼
-Stage 2 (Merged FP16 / BF16 Checkpoint)
-   │  Factor 3: Quantization drift  |  Factor 4: Chat-template / EOS mismatch
-   ▼
-Stage 3 (Quantized Export: GGUF / MLX / Ollama)
-```
+[Run your first check](getting-started/first-check.md){ .md-button .md-button--primary }
+[Read a real result](getting-started/results.md){ .md-button }
 
-## Key Capabilities & Status (`0.1.0.dev0`)
+![A terminal runs four offline checks and shows the extra braces in a public Qwen file.](assets/terminal.gif)
 
-| Capability | Status | Where to Find It |
-| :--- | :---: | :--- |
-| Frozen 64-prompt human-gold suite (`builtin_fast_v1`) | **Available** | `posttune_audit.load_suite` / `posttune-audit suite-info` |
-| Compact CSR `safetensors` snapshots (`~42 KB`, SHA-256 verified) | **Available** | `save_snapshot`, `load_snapshot`, `posttune-audit inspect` |
-| Exact `float64` bounded `JSD`/`TVD` intervals & `KLD` lower bounds | **Available** | `compare_live`, `compare_snapshots`, `posttune-audit diff` |
-| Base Hugging Face (`transformers`) & `llama.cpp` GGUF adapters | **Available** | `HFAdapter`, `LlamaCppAdapter` |
-| PEFT / QLoRA / DoRA Stage 1–2 loading & merge auditing | *Planned (`v0.1.0`)* | [Stage Semantics](concepts/stage_semantics.md) |
-| Zero-GPU chat-template & BOS/EOS parity gate (`check-template`) | *Planned (`v0.1.0`)* | [Stage Semantics](concepts/stage_semantics.md) |
-| Apple `mlx-lm` & Ollama adapters, `bisect` counterfactual | *Planned (`v0.1.0`–`v0.2.0`)* | [Stage Semantics](concepts/stage_semantics.md) |
+## What are you trying to do?
 
-## Where to Start
+| Your task | Where to start |
+|---|---|
+| I have a link to a model file. | [Paste two links to compare settings](getting-started/first-check.md#check-your-own-file) |
+| I'm publishing a model. | [Check the file before every release](getting-started/publishing.md) |
+| My model repeats itself or ignores tools. | [Reproduce three common problems](troubleshooting.md) |
+| I want to compare smaller versions of the same model. | [Compare predictions and generated answers](getting-started/model-checks.md) |
+| I want to reproduce the research. | [Read the measurements and limits](research/pilot.md) |
 
-- **[Installation](getting-started/installation.md)** — Core CPU install and optional runtime extras (`[hf]`, `[llamacpp]`, `[mlx]`).
-- **[Quickstart](getting-started/quickstart.md)** — Copy-pasteable pure-CPU Python example, Hugging Face vs. GGUF cross-runtime audit, and CLI walkthrough.
-- **[Methodology](concepts/methodology.md)** — How adaptive top-`k` CSR snapshots and exact two-sided divergence bounds work.
-- **[Research & Gate-0 Results](research/parity_results.md)** — Empirical validation on `Qwen/Qwen2.5-7B-Instruct` (`100%` containment across `1,374` positions, `~42 KB` vs. `853 MB` `.kld`).
+## What we found in 12 public files
+
+Six files matched the required settings. Six shared a formatting difference across two related Qwen models. We confirmed **no runtime failures** from those checks. The [pilot report](research/pilot.md) includes the sample and instructions to repeat the checks.
+
+This is an alpha. File checks work without a GPU. Live comparisons are experimental and require trusted model files. [Report a confusing result](https://github.com/dhruv1110/posttune-audit/issues) with public links and what you expected. Remove private paths, prompts and credentials first.

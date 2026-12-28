@@ -133,6 +133,11 @@ class SnapshotManifest(BaseModel):
             )
         if self.suite_hash != other.suite_hash:
             raise ValueError(f"Suite hash mismatch: {self.suite_hash} != {other.suite_hash}")
+        if (self.base_repo_id, self.base_revision_sha) != (
+            other.base_repo_id,
+            other.base_revision_sha,
+        ):
+            raise ValueError("Base model or revision mismatch: snapshots are not comparable.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +166,14 @@ class StageLogprobs:
             raise ValueError("tail_masses must be a 1D float32 array.")
 
         num_positions = self.tail_masses.shape[0]
+        if not num_positions or not self.prompt_offsets.size or np.any(self.token_ids < 0):
+            raise ValueError("Snapshot positions and token IDs must be valid.")
+        if (
+            not np.all(np.isfinite(self.tail_masses))
+            or np.any(np.isnan(self.logprobs))
+            or np.any(self.logprobs > 0)
+        ):
+            raise ValueError("Invalid snapshot probability.")
         if self.pos_offsets.shape[0] != num_positions + 1:
             raise ValueError("pos_offsets length must equal num_positions + 1.")
         if self.pos_offsets[0] != 0 or self.pos_offsets[-1] != self.token_ids.shape[0]:

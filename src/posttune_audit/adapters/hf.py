@@ -79,10 +79,12 @@ class HFAdapter:
             revision=revision,
             local_files_only=local_files_only,
         )
+        # Transformers 4 uses torch_dtype. Version 5 calls this argument dtype.
+        precision = "torch_dtype" if self._transformers_version.startswith("4.") else "dtype"
         model_obj: Any = AutoModelForCausalLM.from_pretrained(
             repo_id,
             revision=revision,
-            dtype=torch_dtype,
+            **{precision: torch_dtype},
             low_cpu_mem_usage=True,
             local_files_only=local_files_only,
         )

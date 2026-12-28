@@ -1,35 +1,68 @@
 site_name: posttune-audit
-site_description: Stage-attributed, cross-runtime regression auditor and chat-template parity gate for post-training LLM pipelines.
+site_description: Check a GGUF model's chat settings, compare predictions and test structured answers after conversion.
+site_url: https://dhruv1110.github.io/posttune-audit/
 repo_url: https://github.com/dhruv1110/posttune-audit
 repo_name: dhruv1110/posttune-audit
+edit_uri: ""
 docs_dir: docs
 site_dir: site
-
 theme:
   name: material
+  font: false
+  icon:
+    logo: material/console
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
   features:
     - navigation.sections
-    - navigation.expand
+    - navigation.footer
+    - navigation.top
     - content.code.copy
-
+    - search.highlight
+extra_css:
+  - assets/guide.css
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 markdown_extensions:
   - admonition
   - tables
-  - fenced_code
-
+  - attr_list
+  - pymdownx.superfences
+  - pymdownx.arithmatex:
+      generic: true
 nav:
-  - Home: index.md
-  - Getting Started:
+  - Overview: index.md
+  - Start here:
+      - Your first check in five minutes: getting-started/first-check.md
       - Installation: getting-started/installation.md
-      - Quickstart: getting-started/quickstart.md
-  - Concepts & Specifications:
-      - Methodology & Bounds: concepts/methodology.md
-      - Pipeline Stage Semantics: concepts/stage_semantics.md
-      - Diagnostic Suite Spec: concepts/suite_spec.md
-  - Research & Benchmarks:
-      - Gate-0 Parity Protocol: research/protocol.md
-      - Gate-0 Empirical Results: research/parity_results.md
-      - Hub License Audit: research/hub_license_audit.md
-      - Pre-Registered Studies:
-          - Study 1 (Injected-Fault Validation): research/studies/study1_preregistration.md
-          - Study 2 (Community Field Audit): research/studies/study2_preregistration.md
+      - Troubleshooting: troubleshooting.md
+  - Use the tools:
+      - Check a release: getting-started/publishing.md
+      - Read a comparison: getting-started/results.md
+      - Compare local models: getting-started/model-checks.md
+      - Use Python: getting-started/quickstart.md
+  - Research methods:
+      - How saved predictions work: concepts/methodology.md
+      - What each step measures: concepts/stage_semantics.md
+      - The 64 test prompts: concepts/suite_spec.md
+  - Evidence and studies:
+      - Pilot results: research/pilot.md
+      - Validation protocol: research/protocol.md
+      - Validation results: research/parity_results.md
+      - Model access notes: research/hub_license_audit.md
+      - Study plans:
+          - Controlled changes: research/studies/study1_preregistration.md
+          - Public model sample: research/studies/study2_preregistration.md

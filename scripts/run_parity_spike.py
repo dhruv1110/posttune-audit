@@ -219,8 +219,19 @@ def _measure_containment_and_error(
     jsd_mid = 0.5 * (pp.jsd_lower + pp.jsd_upper)
     jsd_abs_err = np.abs(jsd_true - jsd_mid)
     kld_gap = np.maximum(0.0, kld_true - pp.kld_lower)
+    violations = {
+        "jsd": np.maximum(pp.jsd_lower - jsd_true, jsd_true - pp.jsd_upper),
+        "tvd": np.maximum(pp.tvd_lower - tvd_true, tvd_true - pp.tvd_upper),
+        "kld": pp.kld_lower - kld_true,
+    }
+    errors: dict[str, float] = {"tolerance": tol}
+    for metric, excess in violations.items():
+        errors[f"{metric}_outside_raw"] = int(np.count_nonzero(excess > 0))
+        errors[f"{metric}_outside_tolerance"] = int(np.count_nonzero(excess > tol))
+        errors[f"{metric}_max_violation"] = float(np.max(excess, initial=0.0))
 
     return {
+        **errors,
         "jsd_true_mean": float(np.mean(jsd_true)),
         "jsd_lower_mean": float(est.jsd_lower_mean),
         "jsd_upper_mean": float(est.jsd_upper_mean),
@@ -252,7 +263,7 @@ def _measure_containment_and_error(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Gate-0 parity spike (docs/protocol.md).")
+    parser = argparse.ArgumentParser(description="Compare snapshots with full model predictions.")
     parser.add_argument("--base-repo", default=DEFAULT_BASE_REPO)
     parser.add_argument("--gguf-repo", default=DEFAULT_GGUF_REPO)
     parser.add_argument("--base-revision", default=None)

@@ -1,4 +1,6 @@
-# Gate-0 Parity Spike Results (`parity_results.md`)
+# Snapshot validation results
+
+All containment and lower-bound checks in this report used an absolute tolerance of `1e-5`. The compact and full-file formats cover different token positions. Their file sizes describe these specific workloads.
 
 **Execution Timestamp (UTC):** `2026-12-15T02:55:25Z`  
 **Protocol Reference:** [`docs/research/protocol.md`](protocol.md)  
@@ -44,7 +46,7 @@ On `builtin_fast_v1` (`64` prompts, `1,374` target+EOS positions, max target len
 | `hf_bfloat16.safetensors` | 44,832 | **0.0448** | 3.02 | 5.0 | 512 | `1.09e-4` | 7.36 |
 | *Reference: `llama-perplexity` `.kld` dump* | *853,124,000* | ***853.124*** | *152,064* | *152,064* | *152,064* | *0* | — |
 
-**Key Result:** Our CSR `.safetensors` snapshots average **~42 KB (`0.042 MB`)** — **~20,000× smaller** than `llama-perplexity`'s `853.1 MB` `.kld` dump on the identical 64-prompt corpus and **~465× below** the hard `20.0 MB` worst-case cap.
+**Key Result:** Our CSR `.safetensors` snapshots average **~42 KB (`0.042 MB`)** — compared with `llama-perplexity`'s `853.1 MB` `.kld` dump on the same prompts with different scored positions and **~465× below** the hard `20.0 MB` worst-case cap.
 
 ---
 

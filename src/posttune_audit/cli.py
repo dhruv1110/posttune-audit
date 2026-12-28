@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Annotated
@@ -11,18 +12,31 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from posttune_audit import __version__
+from posttune_audit import __version__, commands
 from posttune_audit.core.hashing import compute_suite_hash
 from posttune_audit.core.snapshot import load_snapshot
 from posttune_audit.core.suite import load_suite
+from posttune_audit.explain import prediction_summary, show_settings
 from posttune_audit.metrics.divergence import compare_snapshots
 
 app = typer.Typer(
     name="posttune-audit",
-    help="Stage-attributed, cross-runtime regression auditor for post-training LLM pipelines.",
+    help="Check a converted model's chat settings or compare its predictions. "
+    "Try posttune-audit demo offline or posttune-audit check-template --example online.",
+    add_completion=False,
     no_args_is_help=True,
 )
 console = Console()
+app.add_typer(
+    commands.snapshots,
+    name="snapshot",
+    rich_help_panel="Compare local models",
+    help="Save predictions from the original model.",
+)
+app.command(rich_help_panel="Start here")(commands.demo)
+app.command(rich_help_panel="Compare local models")(commands.check)
+app.command(rich_help_panel="Compare local models")(commands.run)
+app.command(rich_help_panel="Compare local models")(commands.sweep)
 
 
 def _version_callback(value: bool) -> None:
@@ -47,7 +61,7 @@ def main(
     """posttune-audit CLI root."""
 
 
-@app.command("suite-info")
+@app.command("suite-info", rich_help_panel="Explore saved results")
 def suite_info(
     suite: Annotated[
         str,
@@ -58,7 +72,7 @@ def suite_info(
         typer.Option("--json", help="Emit machine-readable JSON output."),
     ] = False,
 ) -> None:
-    """Inspect a built-in or custom diagnostic suite and print its canonical SHA-256 hash."""
+    """See which prompts and skills are tested."""
     try:
         items = load_suite(suite)
     except (FileNotFoundError, ValueError) as exc:
@@ -89,7 +103,7 @@ def suite_info(
     console.print(table)
 
 
-@app.command("inspect")
+@app.command("inspect", rich_help_panel="Explore saved results")
 def inspect_snapshot(
     snapshot: Annotated[
         Path,
@@ -100,7 +114,7 @@ def inspect_snapshot(
         typer.Option("--json", help="Emit machine-readable JSON output."),
     ] = False,
 ) -> None:
-    """Verify SHA-256 integrity and display metadata for a Snapshot Schema v1 artifact."""
+    """Verify a saved prediction file and see how it was made."""
     try:
         _logprobs, manifest = load_snapshot(snapshot)
     except FileNotFoundError as exc:
@@ -141,7 +155,7 @@ def inspect_snapshot(
     console.print(table)
 
 
-@app.command("diff")
+@app.command("diff", rich_help_panel="Explore saved results")
 def diff_snapshots(
     snapshot_a: Annotated[
         Path,
@@ -158,7 +172,7 @@ def diff_snapshots(
         typer.Option("--json", help="Emit machine-readable JSON output."),
     ] = False,
 ) -> None:
-    """Compare two saved snapshots (Offline Intersection Mode) with hard comparability checks."""
+    """Compare two sets of saved predictions without loading a model."""
     try:
         logprobs_a, manifest_a = load_snapshot(snapshot_a)
         logprobs_b, manifest_b = load_snapshot(snapshot_b)
@@ -175,8 +189,22 @@ def diff_snapshots(
         typer.echo(f"Comparability precondition failed: {exc}", err=True)
         raise typer.Exit(code=3) from exc
 
-    summary = compare_snapshots(logprobs_a, logprobs_b)
+    try:
+        from posttune_audit.reference import load_bundle
+
+        prefixes = [
+            Path(str(p).removesuffix(".safetensors").removesuffix(".manifest.json"))
+            for p in (snapshot_a, snapshot_b)
+        ]
+        verified = any(Path(f"{p}.inputs.json").exists() for p in prefixes)
+        if verified and load_bundle(prefixes[0])[2] != load_bundle(prefixes[1])[2]:
+            raise ValueError("Stored scoring inputs differ.")
+        summary = compare_snapshots(logprobs_a, logprobs_b)
+    except (OSError, KeyError, ValueError) as exc:
+        typer.echo(f"Input validation failed: {exc}", err=True)
+        raise typer.Exit(code=3) from exc
     payload = {
+        "inputs_verified": verified,
         "mode": summary.mode,
         "stage_a": manifest_a.stage.value,
         "stage_b": manifest_b.stage.value,
@@ -192,9 +220,25 @@ def diff_snapshots(
         "top1_flip_rate": summary.top1_flip_rate,
     }
     if json_output:
-        typer.echo(json.dumps(payload, indent=2))
+        clean = {
+            k: "infinite" if isinstance(v, float) and not math.isfinite(v) else v
+            for k, v in payload.items()
+        }
+        typer.echo(json.dumps(clean, indent=2, allow_nan=False))
         return
 
+    if verified:
+        console.print(prediction_summary(summary.top1_flip_rate, summary.num_positions))
+    else:
+        console.print(
+            "Older snapshots lack the exact inputs. Confirm the prompts and answers "
+            "match before interpreting these scores."
+        )
+    console.print(
+        "JSD measures prediction differences. TVD measures how much probability moved. "
+        "KLD measures how much the second model underweights the first model's choices. "
+        "Ranges account for omitted tokens."
+    )
     table = Table(
         title=f"Snapshot Diff: {manifest_a.stage.value} ({manifest_a.dtype}) -> "
         f"{manifest_b.stage.value} ({manifest_b.dtype})"
@@ -202,6 +246,7 @@ def diff_snapshots(
     table.add_column("Metric", style="bold")
     table.add_column("Value")
     table.add_row("Mode", summary.mode)
+    table.add_row("Scoring inputs", "Verified" if verified else "Legacy pair, manifests only")
     table.add_row("Prompts / Positions", f"{summary.num_prompts} / {summary.num_positions}")
     table.add_row(
         "Mean JSD Interval (nats)",
@@ -218,3 +263,47 @@ def diff_snapshots(
     )
     table.add_row("Top-1 Flip Rate", f"{summary.top1_flip_rate:.2%}")
     console.print(table)
+
+
+@app.command("check-template", rich_help_panel="Start here")
+def template_command(
+    gguf: Annotated[
+        str | None, typer.Option(help="Paste a Hugging Face .gguf file link or use a local file.")
+    ] = None,
+    base: Annotated[
+        str | None, typer.Option(help="Original model page, owner/model or local settings folder.")
+    ] = None,
+    example: Annotated[
+        bool, typer.Option(help="Check a fixed public Qwen example online.")
+    ] = False,
+    strict: Annotated[bool, typer.Option(help="Also fail on differences needing review.")] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print a versioned JSON report.")
+    ] = False,
+) -> None:
+    """Compare chat formatting and stop tokens without running a model.
+
+    Use --example for a public check. For your own conversion, copy the original
+    model page into --base and a link from Files and versions into --gguf.
+    """
+    from posttune_audit.templates import check_template
+
+    if example:
+        if base is not None or gguf is not None:
+            raise typer.BadParameter("Use --example alone or provide --base and --gguf.")
+        base = "Qwen/Qwen2.5-1.5B-Instruct@989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+        gguf = (
+            "hf://Qwen/Qwen2.5-1.5B-Instruct-GGUF@91cad51170dc346986eccefdc2dd33a9da36ead9/"
+            "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+        )
+    if not base or not gguf:
+        raise typer.BadParameter(
+            "Provide the original model page with --base and the converted file with --gguf. "
+            "Try --example for a guided check."
+        )
+    report = check_template(base, gguf, strict)
+    if json_output:
+        typer.echo(json.dumps(report, indent=2, allow_nan=False))
+    else:
+        show_settings(report, example=example)
+    raise typer.Exit(report["exit_code"])
