@@ -36,23 +36,8 @@ Repositories below carry gated access controls or custom/research-only terms tha
 
 ---
 
-## 3. Gated / Non-Hub Model User Workflow
+## 3. Current workflow
 
-For any base model not hosted on the public Reference Snapshot Hub, users choose between two explicit, license-compliant paths:
+This inventory is a historical planning record. There is no hosted reference service in this release. Check the source model terms and permissions before sharing a bundle. The tool does not grant or verify redistribution rights.
 
-1. **One-Command Local Stage-0 Snapshot Generation (Full Audit):**
-   ```bash
-   posttune-audit snapshot create --base meta-llama/Llama-3.1-8B-Instruct@0e9e39f249a16976918f6564b8830bc894c89659
-   ```
-   Computes the `< 20 MB` Stage 0 CSR snapshot once locally (using the user's own authenticated HF access) and caches it under `./.posttune/snapshots/` for all subsequent exports, sweeps, and bisections.
-2. **Zero-Compute Template Parity Mode (`TEMPLATE-ONLY`):**
-   ```bash
-   posttune-audit check-template --base meta-llama/Llama-3.1-8B-Instruct --gguf ./my-finetune-q4_k_m.gguf
-   ```
-   Verifies chat-template and BOS/EOS/stop-token parity without downloading base weights or running GPU inference.
-
----
-
-## 4. Revision Integrity Rule
-
-Every Hub snapshot and local snapshot pins `base_revision_sha`, `tokenizer_hash`, and `suite_hash`. If an upstream repository pushes a silent tokenizer or chat-template commit (e.g., changing `tokenizer_config.json` on `main`), comparing a fine-tune trained on Revision B against a snapshot built on Revision A fails fast with **Exit Code `3`** rather than reporting spurious template or distributional regressions.
+Use [local reference creation](../getting-started/model-checks.md) with an authorized account, or [check local configuration files](../getting-started/publishing.md) without running the model. Only the optional model loader uses your Hugging Face account. Remote header inspection is limited to public files.

@@ -1,5 +1,5 @@
 site_name: posttune-audit
-site_description: Stage-attributed, cross-runtime regression auditor and chat-template parity gate for post-training LLM pipelines.
+site_description: Check GGUF chat settings and compare model predictions across training and export.
 repo_url: https://github.com/dhruv1110/posttune-audit
 repo_name: dhruv1110/posttune-audit
 docs_dir: docs
@@ -21,15 +21,18 @@ nav:
   - Home: index.md
   - Getting Started:
       - Installation: getting-started/installation.md
-      - Quickstart: getting-started/quickstart.md
+      - Check a release: getting-started/publishing.md
+      - Model comparisons: getting-started/model-checks.md
+      - Python quickstart: getting-started/quickstart.md
   - Concepts & Specifications:
       - Methodology & Bounds: concepts/methodology.md
       - Pipeline Stage Semantics: concepts/stage_semantics.md
       - Diagnostic Suite Spec: concepts/suite_spec.md
   - Research & Benchmarks:
-      - Gate-0 Parity Protocol: research/protocol.md
-      - Gate-0 Empirical Results: research/parity_results.md
+      - Pilot results: research/pilot.md
+      - Validation protocol: research/protocol.md
+      - Validation results: research/parity_results.md
       - Hub License Audit: research/hub_license_audit.md
-      - Pre-Registered Studies:
+      - Study plans:
           - Study 1 (Injected-Fault Validation): research/studies/study1_preregistration.md
           - Study 2 (Community Field Audit): research/studies/study2_preregistration.md

@@ -9,7 +9,7 @@
 
 ## 1. Design Goals & Provenance
 
-The built-in 64-prompt diagnostic suite (`builtin_fast_v1`) serves as the frozen reference workload for **Contract A (Hub-Covered Screening Mode, `--fast`)**. It is designed to detect post-training regressions across reasoning, code syntax, instruction adherence, structured JSON/tool-calling, and factual retention while guaranteeing that every Snapshot Schema v1 `.safetensors` artifact remains strictly under **20.0 MB** (both decimal MB and binary MiB).
+The built-in 64-prompt diagnostic suite (`builtin_fast_v1`) is the fixed workload for reference snapshots. It is designed to detect post-training regressions across reasoning, code syntax, instruction adherence, structured JSON/tool-calling, and factual retention while guaranteeing that every Snapshot Schema v1 `.safetensors` artifact remains strictly under **20.0 MB** (both decimal MB and binary MiB).
 
 ### Provenance & Authorship Rules
 - **License:** 100% original content released under **MIT** (`metadata.license = "MIT"`).

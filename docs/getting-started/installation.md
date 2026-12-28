@@ -13,7 +13,7 @@ pip install -e .
 This enables:
 
 - The full Python snapshot & divergence API (`load_suite`, `pack_adaptive_top_k`, `save_snapshot`, `load_snapshot`, `compare_live`, `compare_snapshots`).
-- The CLI commands `posttune-audit suite-info`, `posttune-audit inspect`, and `posttune-audit diff`.
+- The CLI commands `posttune-audit demo`, `posttune-audit check-template`, `posttune-audit suite-info`, `posttune-audit inspect`, and `posttune-audit diff`.
 
 ## Optional Runtime Extras
 

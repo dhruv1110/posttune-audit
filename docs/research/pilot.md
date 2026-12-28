@@ -2,6 +2,19 @@
 
 These are engineering checks on one machine. They establish which commands worked and what the outputs mean. They do not estimate the frequency of defects in public models.
 
+## Time to first result
+
+We installed the local preview wheel with pip's download cache disabled in a new Python 3.12.16 environment on an Apple M5 Max running macOS 26.6. We ran the README's pinned Qwen2.5 1.5B Q4 check with `--json` six times over a live internet connection. Each invocation started a new process. Network speed and upstream caches were uncontrolled.
+
+| Step | Elapsed time |
+|---|---:|
+| Install the wheel and fetch dependencies | 4.236 s |
+| First remote check, including startup | 1.666 s |
+| Five further checks, median | 0.895 s |
+| Five further checks, range | 0.853–1.197 s |
+
+The checker consumed 5,986,753 response bytes per check. This counts application reads, excluding transport overhead and any data buffered by the network stack. The timings exclude creation of the Python environment and building the wheel. They describe a single session before the additional stop settings appeared in the output.
+
 ## Public files
 
 We selected three single-file conversions (Q4_K_M, Q5_K_M and Q8_0) for each of four source models. The sample contains four related groups of files. Use the pinned list in `examples/pilot-sample.json` to repeat the checks.
@@ -10,10 +23,10 @@ We selected three single-file conversions (Q4_K_M, Q5_K_M and Q8_0) for each of 
 |---|---:|---|---|
 | Qwen2.5 0.5B Instruct | 3 | REVIEW | Template text differs in a tool-call example |
 | Qwen2.5 1.5B Instruct | 3 | REVIEW | Same difference |
-| SmolLM2 360M Instruct | 3 | MATCH | Automatic beginning-token insertion unchecked |
+| SmolLM2 360M Instruct | 3 | MATCH | Automatic start and end token insertion unchecked |
 | SmolLM2 1.7B Instruct | 3 | MATCH | Same limitation |
 
-All 12 headers could be read. No runtime failures were confirmed by these checks. The first pilot treated an undeclared optional field as a difference. After we corrected that behavior, we reran the same sample. The table shows the second run. Reserve different files for future evaluation.
+All 12 headers could be read. No runtime failures were confirmed by these checks. The first pilot treated an undeclared optional field as a difference. After we corrected that behavior, we reran the same sample. The table shows the second run. A third pass reproduced all 12 statuses and header hashes after we added clearer reporting for extra stop tokens. All six Qwen files had an additional source stop ID to verify in the server. Reserve different files for future evaluation.
 
 Across those 12 requests, the median time inside the checker was 0.635 seconds, ranging from 0.536 to 0.769 seconds. It consumed about 1.85 to 5.99 MB of response data per check. Measurements exclude installation, process startup and network overhead. Network and cache conditions will vary.
 

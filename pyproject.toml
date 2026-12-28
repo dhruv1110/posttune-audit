@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "posttune-audit"
 dynamic = ["version"]
-description = "Stage-attributed, cross-runtime regression auditor and chat-template parity gate for post-training LLM pipelines."
+description = "Check GGUF chat settings and compare model predictions across training and export."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10,<3.13"
@@ -80,6 +80,12 @@ path = "src/posttune_audit/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/posttune_audit"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src", "/tests", "/scripts", "/docs", "/examples", "/mkdocs.yml",
+  "/README.md", "/LICENSE", "/CONTRIBUTING.md", "/CHANGELOG.md", "/CITATION.cff",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

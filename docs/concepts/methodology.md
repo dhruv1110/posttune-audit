@@ -1,6 +1,6 @@
 # Methodology: Snapshots & Bounded Divergence
 
-This page explains how `posttune-audit` achieves **~20,000× smaller** snapshot artifacts than full-vocabulary KL dumps while maintaining **mathematically guaranteed** two-sided divergence bounds.
+The reference stores likely next tokens and the total probability of all omitted choices. Bounds describe what those omitted choices could change. They are not statistical confidence intervals. The equations assume exact probabilities. Storage uses 32-bit values and calculations use 64-bit values. The [benchmark](../research/parity_results.md) checks containment with a numerical tolerance of `1e-5`.
 
 ---
 
@@ -11,8 +11,8 @@ When comparing two checkpoints $P$ and $Q$ across a prompt suite, free-generated
 Instead, `posttune-audit` runs a **single teacher-forced forward pass** over identical pre-tokenized sequences `prompt_ids + canonical_target_ids` (including the assistant turn-end / EOS token):
 
 - Every target position $t \in \{1, \dots, T\}$ sees the exact same conditioning prefix across all stages and runtimes.
-- Including turn-end / EOS tokens directly measures termination regressions (e.g., models entering infinite generation loops after export).
-- Passing pre-tokenized IDs directly to quantized runtimes (`llama.cpp`, `mlx-lm`) isolates **pure quantization drift (Factor 3)** from **chat-template / special-token bugs (Factor 4)**.
+- Including turn-end / EOS tokens measures the probability of stopping at a fixed answer boundary. Test actual stopping separately.
+- Passing token IDs directly bypasses chat rendering. Different engines, conversions or numerical precision can still change predictions.
 
 ---
 
@@ -43,7 +43,7 @@ Every `.safetensors` payload is paired with a `<prefix>.manifest.json` sidecar c
 
 All divergence accumulations run in `float64` over a common partition $(\mathcal{I}, \mathcal{I}^c)$ where $\mathcal{I}^c = \mathcal{V} \setminus \mathcal{I}$:
 
-1. **Live Audit Mode (`compare_live`)** — When Stage $B$ runs in memory against saved Snapshot $A$, Stage $B$ evaluates exact log-probabilities at every token $v \in S_A$, giving $\mathcal{I} = S_A$ with zero intersection loss.
+1. **Live Audit Mode (`compare_live`)** — When Stage $B$ runs in memory against saved Snapshot $A$, Stage $B$ evaluates log-probabilities at every token $v \in S_A$, giving $\mathcal{I} = S_A$ with zero intersection loss.
 2. **Offline Snapshot-vs-Snapshot Mode (`compare_snapshots` / `posttune-audit diff`)** — When comparing two pre-saved snapshots on disk, the common partition is the per-position intersection $\mathcal{I} = S_A \cap S_B$, with complement masses $P(\mathcal{I}^c)$ and $Q(\mathcal{I}^c)$ summed positively from excluded candidates plus stored `tail_masses`.
 
 From any common partition $(\mathcal{I}, \mathcal{I}^c)$, data-processing inequality (lumping $\mathcal{I}^c$ into one bin) gives exact lower bounds, while assuming disjoint support on $\mathcal{I}^c$ gives exact upper bounds for bounded metrics:

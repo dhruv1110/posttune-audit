@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Cite the version you used and include its Git commit in your methods."
+title: "posttune-audit"
+type: software
+authors:
+  - name: "dhruv1110"
+repository-code: "https://github.com/dhruv1110/posttune-audit"
+license: MIT
