@@ -263,9 +263,20 @@ def template_command(
     if json_output:
         typer.echo(json.dumps(report, indent=2, allow_nan=False))
     else:
-        typer.echo(f"{report['status']}  |  {report['coverage']}  |  file settings only")
+        colors = {"MATCH": "green", "REVIEW": "yellow", "FAIL": "red", "ERROR": "red"}
+        typer.secho(
+            f"{report['status']}  |  {report['coverage']}  |  file settings only",
+            fg=colors.get(report["status"], "yellow"),
+            bold=True,
+        )
         if "message" in report:
             typer.echo(report["message"])
+            if "template_present" in report:
+                typer.echo(
+                    "  Export template   "
+                    + ("present" if report["template_present"] else "missing")
+                )
+                typer.echo("  Export end ID     " + json.dumps(report["export_eos_id"])[:120])
         for item in report["findings"]:
             typer.echo(f"  {item['status']:<13} {item['field']}")
             if item["next_step"]:

@@ -11,6 +11,7 @@ from typing import Annotated
 
 import httpx
 import typer
+from rich import box
 from rich.console import Console
 from rich.table import Table
 
@@ -29,35 +30,49 @@ Offline = Annotated[bool, typer.Option(help="Use cached weights and a full sourc
 Target = Annotated[Path, typer.Option(help="Trusted local GGUF v3 file.")]
 Base = Annotated[str, typer.Option(help="Hugging Face owner/model@revision.")]
 Repeats = Annotated[
-    int, typer.Option(min=1, help="Target scoring passes. Use 5 or more for studies.")
+    int, typer.Option(min=1, max=20, help="Target scoring passes. Use 5 or more for studies.")
 ]
 
 
 def _render(result: Report) -> None:
     console = Console(markup=False, highlight=False)
     if "examples" in result:
-        console.print("Offline demo · synthetic GGUF headers without model weights")
+        table = Table(
+            title="Offline demo · synthetic GGUF headers", box=box.SIMPLE, title_justify="left"
+        )
+        table.add_column("Example", no_wrap=True)
+        table.add_column("Result", no_wrap=True)
+        table.add_column("What to check")
         for example in result["examples"]:
-            console.print(f"  {example['status']:<10} {Path(example['gguf']).stem}")
-            for finding in example["findings"]:
-                if finding["next_step"]:
-                    console.print("             " + finding["next_step"])
+            action = next(
+                (f["next_step"] for f in example["findings"] if f["next_step"]),
+                "The required settings agree.",
+            )
+            table.add_row(
+                Path(example["gguf"]).stem,
+                example["status"],
+                action,
+                style={"MATCH": "green", "REVIEW": "yellow", "FAIL": "red"}[example["status"]],
+            )
+        console.print(table)
         if "rerun" in result:
-            console.print("Try it   " + result["rerun"])
+            typer.echo("Try it   " + result["rerun"])
         return
     if "message" in result:
-        console.print(result["message"])
+        console.print(result.get("status", "ERROR"), result["message"])
     if "snapshots" in result:
         console.print(f"Saved {result['prompts']} prompts · {result['positions']} positions")
         for stage, path in result["snapshots"].items():
             console.print(f"  {stage:<10} {path}")
     if "transitions" in result:
         for step in result["transitions"]:
-            console.print(f"{step['from']} → {step['to']}   JSD {step['jsd']}")
+            lo, hi = step["jsd"]
+            console.print(f"{step['from']} → {step['to']}   JSD {lo:.6f} – {hi:.6f}")
+        console.print(result["attribution"])
     rows = result.get("results", [result] if "target" in result else [])
     if not rows:
         return
-    table = Table(title="Combined export and runtime change", padding=(0, 0))
+    table = Table(title="Combined export and runtime change", box=box.SIMPLE)
     for name in ("File", "GB", "Settings", "Mean JSD range", "JSON", "Calls"):
         table.add_column(name)
     for row in rows:
@@ -165,7 +180,7 @@ def check(
     json_output: JsonFlag = False,
 ) -> None:
     """Compare a trusted local GGUF against saved source predictions."""
-    if (reference is None) == (base is None):
+    if (reference is None) == (base is None) or base == "":
         raise typer.BadParameter("Supply exactly one of --reference or --base.")
 
     def action() -> Report:

@@ -144,7 +144,10 @@ def store(
 def load_bundle(prefix: Path) -> tuple[StageLogprobs, SnapshotManifest, Inputs]:
     snapshot, manifest = load_snapshot(prefix)
     with Path(f"{prefix}.inputs.json").open("rb") as f:
-        record = json.loads(f.read(4_194_304))
+        raw = f.read(4_194_305)
+    if len(raw) > 4_194_304:
+        raise Inconclusive("Reference inputs exceed 4 MiB.")
+    record = json.loads(raw)
     if (
         not isinstance(record, dict)
         or record.pop("sha256", None) != digest(record)
@@ -153,7 +156,7 @@ def load_bundle(prefix: Path) -> tuple[StageLogprobs, SnapshotManifest, Inputs]:
         or manifest.suite_hash != compute_suite_hash(load_suite())
     ):
         raise Inconclusive("Input integrity or suite validation failed. Recreate the bundle.")
-    inputs = Inputs.model_validate(record["inputs"])
+    inputs = Inputs.model_validate(record.get("inputs"))
     inputs.validate_positions(snapshot)
     return snapshot, manifest, inputs
 
