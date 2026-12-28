@@ -40,3 +40,14 @@ posttune-audit check-template --example
 ```
 
 If publication fails, check both destinations before retrying. If PyPI has already accepted the release and its contents need correction, prepare a new version. Avoid moving a published tag.
+
+## Update the documentation site
+
+The public guides use GitHub Pages with the generated site on the `gh-pages` branch. Only publish from a reviewed checkout with the development dependencies installed. Check the preview install link and release version when changing code. Replace the archive install examples with the tested PyPI command after the first package release.
+
+```bash
+mkdocs build --strict
+mkdocs serve
+```
+
+Inspect the homepage, the five-minute guide and the research equations. Stop the local server, then run `mkdocs gh-deploy --strict` to publish. This updates the site independently of PyPI. Check [the public site](https://dhruv1110.github.io/posttune-audit/) after the Pages build succeeds.

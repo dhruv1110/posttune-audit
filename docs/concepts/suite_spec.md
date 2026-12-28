@@ -39,10 +39,12 @@ The built-in 64-prompt diagnostic suite (`builtin_fast_v1`) is the fixed workloa
 - Maximum positions across 64 prompts: $T_{\max} = 64 \times 76 = 4{,}864$
 - CSR storage per candidate entry: `4 B (int32 token_id) + 4 B (float32 logprob) = 8 B`
 - Worst-case size if *every* position saturated $k_{\max} = 512$:
-  $$4{,}864 \times 512 \times 8\text{ B} + 40\text{ KB} = 19.96\text{ MB}\ (19.04\text{ MiB}) < 20.0\text{ MB}$$
+
+$$4{,}864 \times 512 \times 8\text{ B} + 40\text{ KB} = 19.96\text{ MB}\ (19.04\text{ MiB}) < 20.0\text{ MB}$$
+
 
 ### Empirically Verified Budget on `Qwen/Qwen2.5-7B-Instruct`
-Measured directly during the Gate-0 parity spike (`base_revision_sha = a09a35458c702b33eeacc393d103063234e8bc28`):
+Measured directly in the validation benchmark (`base_revision_sha = a09a35458c702b33eeacc393d103063234e8bc28`):
 
 | Metric | Measured Value | Budget Limit | Status |
 | :--- | :---: | :---: | :---: |

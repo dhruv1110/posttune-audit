@@ -1,6 +1,14 @@
 # Compare local models
 
-Only load models and adapters you trust. The following commands run inference and can require significant memory. Run `python -m pip install '.[hf,llamacpp]'` from the project root or install only the extra needed for your step.
+Start here if you already have a converted file and want to measure how predictions changed. For a download link, use the [file check](first-check.md) first.
+
+## Before you start
+
+You need the original model or a saved reference, a local GGUF made from that model, and enough memory to run each model separately. A **reference** is a small saved record of the original model’s predictions. If someone shared one, skip to [Measure the export](#measure-the-export).
+
+Our [Qwen 7B example](../research/pilot.md) ran on a Mac with 36 GB of memory. The full four-stage process peaked around 17.8 GB on that machine. This is a measurement for one setup. Allow additional disk space for the original weights and the local GGUF.
+
+Only run models and adapters you trust. Run `python -m pip install '.[hf,llamacpp]'` from the project root or install only the extra needed for your step.
 
 ## Save a reference
 
@@ -17,6 +25,14 @@ Keep all three files together. The tensor file stores predictions, the manifest 
 Use a fresh prefix without a file extension for each output. Add `--json` to see the number of bytes in each file. On a second machine with only the core package installed, copy the source and target bundles and run `posttune-audit diff ./source ./q4 --json`. Check that `inputs_verified` is true before interpreting the results. Kullback–Leibler divergence (KLD) measures how much the second model underweights the first model's predictions. The reported value is a lower bound and the order matters.
 
 ## Measure the export
+
+Replace `./q4.gguf` with your local file. First print a readable summary. Look for the number of positions where the models preferred a different next token, then check the JSON and tool-call counts. [See a real example](results.md).
+
+```bash
+posttune-audit check --reference .posttune/source --target ./q4.gguf --generate
+```
+
+For repeat measurements, save the report, inspect the output and compare multiple files. The final command needs three local exports from the same source.
 
 ```bash
 posttune-audit check --reference .posttune/source --target ./q4.gguf \

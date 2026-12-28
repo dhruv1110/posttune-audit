@@ -1,5 +1,7 @@
 # Check a release
 
+New here? [Try an example](first-check.md) or [reproduce three common problems](../troubleshooting.md) first.
+
 Start with an export you trust and the source configuration it was intended to match. A fine-tune may have a different template from its parent model.
 
 ```bash
@@ -9,9 +11,11 @@ posttune-audit check-template --base ./source-config --gguf ./model.gguf --stric
 
 The source directory can contain `tokenizer_config.json`, `config.json`, `generation_config.json` and `chat_template.jinja`. A standalone template takes precedence. Use one template and a known end-of-sequence (EOS) token. Check the beginning-of-sequence (BOS) token and automatic insertion if declared. The report shows source stop settings where known. Extra server stop strings cannot be checked from a GGUF header.
 
-For public Hugging Face repositories use `--base owner/model@revision` and `--gguf hf://owner/repo@revision/file.gguf`. Revisions default to the main branch. For a repeatable check use the exact commits in the output. For local paths, prefix relative directories with `./` to distinguish them from Hub names.
+For public Hugging Face models, [paste the source and file links](first-check.md#check-your-own-file). For a fixed version use `--base owner/model@revision` and `--gguf hf://owner/repo@revision/file.gguf`. Revisions default to the main branch. For a repeatable check use the exact commits in the output. For local paths, prefix relative directories with `./` to distinguish them from Hub names.
 
 ## In a publishing workflow
+
+Start on an export you already trust. Check any intentional formatting change before you enable `--strict`. It returns an error for every REVIEW, including differences you intended.
 
 After installing this package, run these steps in the same GitHub Actions job that produces the GGUF. The example uses local inputs. Only upload reports for files and settings you are comfortable sharing with people who can read your workflow artifacts.
 

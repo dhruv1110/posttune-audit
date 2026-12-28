@@ -35,11 +35,17 @@ $$P_{\text{tail}}(t) = 1 - \sum_{v \in S_t} P_t(v)$$
 Let $\text{JSD}_{\mathcal{I}}(P \parallel Q)$ and $\text{TVD}_{\mathcal{I}}(P, Q)$ denote the partial sums over $v \in \mathcal{I}$, and let $\text{JSD}_{\text{lower}} = \text{JSD}_{\mathcal{I}} + \text{JSD}_{\text{lump}}(\mathcal{I}^c)$ and $\text{TVD}_{\text{lower}} = \text{TVD}_{\mathcal{I}} + \frac{1}{2}|P(\mathcal{I}^c) - Q(\mathcal{I}^c)|$ denote the lumped partition divergences accumulated in `float64`:
 
 - **Jensen-Shannon Divergence (Two-Sided Exact Interval):**
-  $$\text{JSD}_{\text{lower}}(P \parallel Q) \le \text{JSD}(P \parallel Q) \le \text{JSD}_{\mathcal{I}}(P \parallel Q) + \frac{\ln 2}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
+$$\text{JSD}_{\text{lower}}(P \parallel Q) \le \text{JSD}(P \parallel Q) \le \text{JSD}_{\mathcal{I}}(P \parallel Q) + \frac{\ln 2}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
 - **Total Variation Distance (Two-Sided Exact Interval):**
-  $$\text{TVD}_{\text{lower}}(P, Q) \le \text{TVD}(P, Q) \le \text{TVD}_{\mathcal{I}}(P, Q) + \frac{1}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
+$$\text{TVD}_{\text{lower}}(P, Q) \le \text{TVD}(P, Q) \le \text{TVD}_{\mathcal{I}}(P, Q) + \frac{1}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
 - **Kullback-Leibler Divergence (`base || stage`, Lower Bound Only):**
-  $$\hat{D}_{\text{KL}}^{\text{lower}}(P_{\text{base}} \parallel Q_{\text{stage}}) \le D_{\text{KL}}(P_{\text{base}} \parallel Q_{\text{stage}})$$
+
+$$\hat{D}_{\text{KL}}^{\text{lower}}(P_{\text{base}} \parallel Q_{\text{stage}}) \le D_{\text{KL}}(P_{\text{base}} \parallel Q_{\text{stage}})$$
+
   Reported strictly as a log-sum lower bound (since $Q(v) \to 0$ on unobserved tail tokens leaves $D_{\text{KL}}$ unbounded above).
 
 ---

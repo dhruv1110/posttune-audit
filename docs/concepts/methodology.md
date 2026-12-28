@@ -1,10 +1,12 @@
-# Methodology: Snapshots & Bounded Divergence
+# How saved predictions work
+
+For a short explanation of the measures, start with [How to read a model comparison](../getting-started/results.md).
 
 The reference stores likely next tokens and the total probability of all omitted choices. Bounds describe what those omitted choices could change. They are not statistical confidence intervals. The equations assume exact probabilities. Storage uses 32-bit values and calculations use 64-bit values. The [benchmark](../research/parity_results.md) checks containment with a numerical tolerance of `1e-5`.
 
 ---
 
-## 1. Why Teacher-Forced Scoring (Not Free Generation)
+## 1. Why both models see the same preceding words
 
 When comparing two checkpoints $P$ and $Q$ across a prompt suite, free-generated rollouts diverge immediately after the first argmax token flip — making token-by-token probability comparison invalid.
 
@@ -49,21 +51,27 @@ All divergence accumulations run in `float64` over a common partition $(\mathcal
 From any common partition $(\mathcal{I}, \mathcal{I}^c)$, data-processing inequality (lumping $\mathcal{I}^c$ into one bin) gives exact lower bounds, while assuming disjoint support on $\mathcal{I}^c$ gives exact upper bounds for bounded metrics:
 
 - **Jensen-Shannon Divergence (Two-Sided Exact Interval, in nats):**
-  $$\text{JSD}_{\text{lower}}(P \parallel Q) \le \text{JSD}(P \parallel Q) \le \text{JSD}_{\mathcal{I}}(P \parallel Q) + \frac{\ln 2}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
+$$\text{JSD}_{\text{lower}}(P \parallel Q) \le \text{JSD}(P \parallel Q) \le \text{JSD}_{\mathcal{I}}(P \parallel Q) + \frac{\ln 2}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
 - **Total Variation Distance (Two-Sided Exact Interval):**
-  $$\text{TVD}_{\text{lower}}(P, Q) \le \text{TVD}(P, Q) \le \text{TVD}_{\mathcal{I}}(P, Q) + \frac{1}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
+$$\text{TVD}_{\text{lower}}(P, Q) \le \text{TVD}(P, Q) \le \text{TVD}_{\mathcal{I}}(P, Q) + \frac{1}{2}\big(P(\mathcal{I}^c) + Q(\mathcal{I}^c)\big)$$
+
 - **Kullback-Leibler Divergence (Sound Lower Bound Only):**
-  $$\hat{D}_{\text{KL}}^{\text{lower}}(P \parallel Q) \le D_{\text{KL}}(P \parallel Q)$$
+
+$$\hat{D}_{\text{KL}}^{\text{lower}}(P \parallel Q) \le D_{\text{KL}}(P \parallel Q)$$
+
   Because unobserved tail tokens can have arbitrarily small $Q(v)$, `KLD` is strictly reported as a log-sum lower bound rather than an unverified point estimate.
 
 ---
 
 ## 4. Interpreting Cross-Runtime Floors
 
-In [Gate-0 empirical validation](../research/parity_results.md) on `Qwen/Qwen2.5-7B-Instruct`:
+In the [validation benchmark](../research/parity_results.md) on `Qwen/Qwen2.5-7B-Instruct`:
 
 - **Intra-runtime replicate spread** across 5 identical runs was `0.000` on both `transformers` MPS and `llama.cpp` Metal.
 - **Same-runtime quantization (`llama.cpp` FP16 → Q8_0)** measured `JSD ≈ 4.5e-5` nats with **100.0% containment** (`1,374 / 1,374` positions).
 - **Cross-runtime conversion (`transformers` BF16 → `llama.cpp` FP16)** exhibited a non-zero kernel/conversion floor of `JSD ≈ 0.0040` nats.
 
-For pure quantization attribution, compare against a same-runtime FP16 reference when available; for cross-runtime audits, interpret deltas relative to the runtime baseline floor rather than zero.
+To study quantization alone, compare with a higher-precision reference in the same engine. When changing engines, measure a matching control separately. The observed change is specific to this model and setup.

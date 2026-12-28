@@ -1,35 +1,48 @@
-# Installation
+# Install the preview
 
-Use Python 3.10–3.12 in a fresh environment. The core package can check files and compare saved predictions without a GPU or model runtime.
+Use Python 3.10, 3.11 or 3.12. Run `python --version` to check. The offline demo and file checks work without a GPU, account or model runtime.
 
-## Install from a checkout
+## Create a separate environment
+
+Open a terminal in a folder where you keep projects. Choose the commands for your system. A virtual environment keeps this installation separate from other Python projects.
+
+**macOS or Linux**
 
 ```bash
-python -m pip install .
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+Substitute your installed Python version if needed.
+
+## Install and verify
+
+```bash
+python -m pip install https://github.com/dhruv1110/posttune-audit/archive/56d51485143724e4a3f3c0ecf9b41e89e3c940b5.zip
+posttune-audit --version
 posttune-audit demo
 ```
 
-Once the preview is available on PyPI, install it with `python -m pip install posttune-audit==0.1.0a1`. Try `posttune-audit check-template --example` to check the public Qwen example online.
+Expect `0.1.0a1` and four examples. This archive points to the exact preview code. It works before the first PyPI release. If the command isn't found, activate the environment again in your new terminal.
 
-## Optional extras
+[Continue to the five-minute guide](first-check.md#run-the-offline-demo)
 
-Choose the tools you need when installing from the repository.
+## Install from source
 
-| Extra | Purpose | Platforms | Command |
-| :--- | :--- | :--- | :--- |
-| `[hf]` | Score Hugging Face `transformers` checkpoints (`HFAdapter`) | Linux, macOS, Windows | `pip install -e ".[hf]"` |
-| `[llamacpp]` | Score GGUF checkpoints via `llama-cpp-python >= 0.3.38` (`LlamaCppAdapter`) | Linux, macOS (Metal), Windows | `pip install -e ".[llamacpp]"` |
-| `[dev]` | Linting (`ruff`), strict typing (`mypy`), tests (`pytest`), docs (`mkdocs-material`) | All | `pip install -e ".[dev]"` |
+If you downloaded the preview source, open the directory containing `pyproject.toml`. Run `python -m pip install .` there. For live comparisons install only what you need.
 
-You can combine extras freely, for example:
+| Goal | Command from the project directory |
+|---|---|
+| Save original predictions with Transformers | `python -m pip install ".[hf]"` |
+| Score a trusted local GGUF with llama.cpp | `python -m pip install ".[llamacpp]"` |
+| Run all four stages | `python -m pip install ".[hf,llamacpp]"` |
+| Work on the code or docs | `python -m pip install -e ".[dev]"` |
 
-```bash
-pip install -e ".[hf,llamacpp,dev]"
-```
-
-## Verify Your Installation
-
-```bash
-posttune-audit --version
-posttune-audit suite-info
-```
+The llama.cpp package may require a C++ compiler and CMake. The model tools download or load much larger files than the settings check. See [hardware and file requirements](model-checks.md) first.
