@@ -14,6 +14,8 @@ This command downloads the original weights if necessary. Add `--offline` to req
 
 Keep all three files together. The tensor file stores predictions, the manifest describes the model and the input file contains the exact token IDs and source settings. Check the source license and inspect the contents before sharing. Checksums detect changed files but cannot establish who created them.
 
+Use a fresh prefix without a file extension for each output. Add `--json` to see the number of bytes in each file. On a second machine with only the core package installed, copy the source and target bundles and run `posttune-audit diff ./source ./q4 --json`. Check that `inputs_verified` is true before interpreting the results. Kullback–Leibler divergence (KLD) measures how much the second model underweights the first model's predictions. The reported value is a lower bound and the order matters.
+
 ## Measure the export
 
 ```bash
@@ -31,7 +33,7 @@ posttune-audit sweep --reference .posttune/source ./q4.gguf ./q5.gguf ./q8.gguf
 - **Generated answers** — With `--generate`, the target completes 14 structured prompts using the source token IDs, greedy decoding and a 128-token limit. The report separately counts valid JSON and six exact tool calls. No tools are invoked. There is no comparison with generated source answers.
 - **Repeated runs** — `--repeats 5` scores the target five times and reports the median and maximum bounds over all ten pairs. Repeat source runs separately for research. For a study, use the same hardware and batch settings throughout.
 
-`FULL` means the prediction comparison ran. Review separate template findings, generation status and repeat counts. Older snapshots without input files still work as a pair with `diff`. They cannot verify the exact scoring sequences.
+`FULL` means the prediction comparison ran. Review separate template findings, generation status and repeat counts. Older snapshots without input files still work as a pair with `diff`. They cannot verify the exact scoring sequences. A null peak memory value means the tool did not measure it. File size alone cannot tell you how much memory the model needs.
 
 ## Audit a LoRA pipeline
 

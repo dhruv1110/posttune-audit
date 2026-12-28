@@ -13,11 +13,20 @@ For public Hugging Face repositories use `--base owner/model@revision` and `--gg
 
 ## In a publishing workflow
 
-After installing this package, run this step in the same job that produces the GGUF. The example uses only local inputs.
+After installing this package, run these steps in the same GitHub Actions job that produces the GGUF. The example uses local inputs. Only upload reports for files and settings you are comfortable sharing with people who can read your workflow artifacts.
 
 ```yaml
 - name: Check model packaging
-  run: posttune-audit check-template --strict --base ./source-config --gguf ./model.gguf
+  run: |
+    posttune-audit check-template --strict --json \
+      --base ./source-config --gguf ./model.gguf > check.json
+- name: Keep the report even if a check fails
+  if: always()
+  uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+  with:
+    name: model-settings
+    path: check.json
+    retention-days: 7
 ```
 
 For a self-contained test, run `posttune-audit demo --out fixtures` and use `--base fixtures --gguf fixtures/unchanged.gguf`. The demo files contain metadata only. Never run them as models.
@@ -37,6 +46,7 @@ An inconclusive required check takes precedence. JSON schema version 1 includes 
 
 - **Unexpected repetition** — Compare the intended EOS and end-of-turn markers with server stop settings. Run a short conversation with the source and the export using the same prompts. A token limit alone does not prove a loop.
 - **Different template** — Check the first changed text with the publisher. Extra instructions can be intentional. If the server overrides the file, inspect the effective configuration separately.
+- **Invalid JSON or tool calls** — Check the formatting around the tool example and the server's stopping rules. Repeat the same request with the original and exported formats. The optional generation check uses the source format, so it cannot catch every server formatting problem.
 - **Unchecked insertion flag** — One or both files omit the setting. Verify the runtime default before changing a model.
 - **Remote check is inconclusive** — Use an accessible public revision or a local copy. Single-file little-endian GGUF v3 is supported. The reader caps metadata at 16 MiB and individual Hub configuration responses at 2 MiB. It stops on an ignored range request. Remote reads use a 12-second network timeout, one connection retry and a 60-second elapsed budget checked between reads.
 - **File is split** — Supply a merged copy or use a single-file export. The checker never merges, patches or downloads a full model automatically.

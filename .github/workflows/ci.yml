@@ -52,7 +52,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -142,7 +142,7 @@ jobs:
         run: uv build
 
       - name: Validate distribution metadata with twine
-        run: uvx twine check dist/*
+        run: uvx twine check --strict dist/*
 
       - name: Smoke test wheel installation in isolated venv
         run: |

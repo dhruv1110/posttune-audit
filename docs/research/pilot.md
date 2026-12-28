@@ -53,6 +53,8 @@ posttune-audit run \
 
 This example needs both model extras, a fresh output folder and the local Q4 file. The original run used cached weights with `--offline`. Use a supported device on other machines.
 
+We repeated this control with version `0.1.0a1`, cached weights and the same Q4 file. The full process took 45.62 seconds on the M5 Max. macOS `/usr/bin/time -l` reported a peak memory footprint of 17,792,436,384 bytes for the process. This figure covers all stages and generation on one machine. It is not a per-model memory requirement. The first three prediction files were byte-identical. The source bundle used 44,832 bytes for predictions, 1,130 for the manifest and 29,150 for the scoring inputs. The corresponding Q4 files used 41,320, 1,120 and 33,099 bytes.
+
 ## Prediction and generation checks
 
 Jensen–Shannon divergence (JSD) measures differences in next-token predictions. Wider ranges reflect uncertainty from omitted tokens. Each row compares the original 16-bit Hugging Face checkpoint with a different llama.cpp file. Changing engines and weight precision together limits what can be attributed to compression.

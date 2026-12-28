@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased development preview
+## 0.1.0a1 — First public preview
 
 - Inspect local and public GGUF v3 templates and special tokens without loading the model.
 - Try an offline demo, export JSON reports and run strict release checks.

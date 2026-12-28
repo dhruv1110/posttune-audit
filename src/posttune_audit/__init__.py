@@ -1,4 +1,4 @@
-"""posttune-audit: Stage-attributed, cross-runtime regression auditor for LLM pipelines."""
+"""Check chat settings and measure prediction changes across model versions."""
 
 from posttune_audit.core.hashing import (
     compute_chat_template_hash,
@@ -35,7 +35,7 @@ from posttune_audit.metrics.divergence import (
     compute_full_vocab_reference,
 )
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0a1"
 
 __all__ = [
     "__version__",
