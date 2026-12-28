@@ -76,6 +76,21 @@ def test_command(tmp_path: Path) -> None:
     assert check_template(str(tmp_path), "hf://bad")["coverage"] == "UNSUPPORTED"
 
 
+def test_extra_stops_are_visible_without_assuming_server_behavior() -> None:
+    header = read_header(io.BytesIO(fixture()).read)
+    config = {**SOURCE, "generation_eos": [1, 0], "stop_strings": ["done"]}
+    report = compare_settings(config, header)
+    assert report["status"] == "MATCH"
+    assert report["unchecked_values"]["additional_stop_ids"]["source"] == [0]
+    assert "stop_strings" in report["skipped"]
+    header.metadata["tokenizer.ggml.eot_token_id"] = 0
+    report = compare_settings({**config, "eot_token_id": 0}, header)
+    assert "additional_stop_ids" not in report["skipped"]
+    assert compare_settings({**config, "generation_eos": [1, -1]}, header)["exit_code"] == 3
+    header.metadata["tokenizer.ggml.eot_token_id"] = 55
+    assert compare_settings(config, header)["status"] == "FAIL"
+
+
 def test_settings() -> None:
     header = read_header(io.BytesIO(fixture()).read)
     optional = compare_settings({**SOURCE, "add_bos_token": None}, header, strict=True)

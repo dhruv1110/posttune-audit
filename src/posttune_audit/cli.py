@@ -286,6 +286,16 @@ def template_command(
         if "skipped" in report:
             typer.echo("  Unchecked     " + (", ".join(report["skipped"]) or "none"))
             typer.echo("  Source stop IDs   " + json.dumps(report["source_stop_ids"])[:120])
+            if report["export_end_of_turn"] is not None:
+                typer.echo(
+                    "  Export end-of-turn ID   " + json.dumps(report["export_end_of_turn"])[:120]
+                )
+            if report["source_stop_strings"]:
+                typer.echo(
+                    "  Source stop strings   " + json.dumps(report["source_stop_strings"])[:120]
+                )
+            if "additional_stop_ids" in report["skipped"] or report["source_stop_strings"]:
+                typer.echo("  Verify additional stop settings in your server configuration.")
         typer.echo("No server settings, model answers or safety properties were tested.")
         typer.echo(f"{report['fetched_bytes']:,} bytes fetched in {report['elapsed_seconds']}s")
         if report["exit_code"] in (0, 1) and "error" not in report:

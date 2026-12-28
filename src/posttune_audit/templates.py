@@ -93,10 +93,12 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
     else:
         add("template", "MATCH", "identical", "identical")
 
-    for name in ("eos", "bos"):
+    for name in ("eos", "bos", "eot"):
         key = name + "_token_id"
         idx = meta.get("tokenizer.ggml." + key)
         expected, text = _special(source, name)
+        if name == "eot" and idx is None and expected is None and text is None:
+            continue
         src = {"id": expected, "text": text}
         actual = None
         if idx is not None and (
@@ -107,7 +109,7 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
         if idx is not None and header.tokens:
             actual = header.tokens[idx]
         dst = {"id": idx, "text": actual}
-        if name == "bos" and expected is None and text is None:
+        if name != "eos" and expected is None and text is None:
             skipped.append(name)
             partial[name] = {"source": src, "export": dst}
         elif expected is not None and (type(expected) is not int or expected < 0):
@@ -139,6 +141,26 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
             add(key, "REVIEW", a, b, "Check automatic insertion in your runtime.")
         else:
             add(key, "MATCH", a, b)
+    # A server can stop on additional tokens or strings outside the GGUF settings.
+    stops = source.get("generation_eos")
+    if stops is None:
+        stops = source.get("eos_token_id")
+    if stops is None:
+        stops = _special(source, "eos")[0]
+    if stops is not None:
+        ids = stops if isinstance(stops, list) else [stops]
+        declared = [meta.get(f"tokenizer.ggml.{key}_token_id") for key in ("eos", "eot")]
+        if not ids or any(type(i) is not int or i < 0 for i in ids):
+            add("stop_ids", "INCONCLUSIVE", stops, declared, "Check the source stop token IDs.")
+        elif any(i not in declared for i in ids):
+            skipped.append("additional_stop_ids")
+            partial["additional_stop_ids"] = {
+                "source": [i for i in ids if i not in declared],
+                "export": None,
+            }
+    if source.get("stop_strings"):
+        skipped.append("stop_strings")
+        partial["stop_strings"] = {"source": source["stop_strings"], "export": None}
     status = max((f["status"] for f in findings), key=ORDER.index)
     return {
         "status": status,
@@ -148,9 +170,7 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
         "exit_code": 3
         if status == "INCONCLUSIVE"
         else int(status == "FAIL" or (strict and status == "REVIEW")),
-        "source_stop_ids": source.get("generation_eos")
-        if source.get("generation_eos") is not None
-        else _special(source, "eos")[0],
+        "source_stop_ids": stops,
         "source_stop_strings": source.get("stop_strings"),
         "export_end_of_turn": meta.get("tokenizer.ggml.eot_token_id"),
         "header_sha256": header.sha256,
