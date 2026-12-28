@@ -97,6 +97,18 @@ def prepare(model: HFAdapter) -> Inputs:
     )
 
 
+def check_output(prefix: Path) -> list[Path]:
+    """Reject filenames that would resolve to a different snapshot prefix."""
+    if str(prefix).endswith((".safetensors", ".manifest.json", ".inputs.json")):
+        raise Inconclusive("Use an output prefix without a snapshot file extension.")
+    files = [
+        Path(f"{prefix}.{suffix}") for suffix in ("safetensors", "manifest.json", "inputs.json")
+    ]
+    if any(p.exists() or p.is_symlink() for p in files):
+        raise FileExistsError(f"Output already exists at {prefix}. Choose a fresh prefix.")
+    return files
+
+
 def store(
     prefix: Path,
     scores: StageLogprobs,
@@ -107,11 +119,7 @@ def store(
     origin: dict[str, Any],
 ) -> SnapshotManifest:
     inputs.validate_positions(scores)
-    files = [
-        Path(f"{prefix}.{suffix}") for suffix in ("safetensors", "manifest.json", "inputs.json")
-    ]
-    if any(p.exists() for p in files):
-        raise FileExistsError(f"Output already exists at {prefix}. Choose a fresh prefix.")
+    files = check_output(prefix)
     fields = dict(
         **identity,
         stage=stage,
@@ -176,8 +184,7 @@ def create_reference(
         if offline:
             raise Inconclusive("Offline mode requires a full revision.")
         repo, revision, _ = Sources().pin(base)
-    if Path(f"{out}.safetensors").exists():
-        raise FileExistsError("Reference exists. Choose a new --out prefix.")
+    check_output(out)
     model = HFAdapter(repo, revision=revision, dtype=dtype, device=device, local_files_only=offline)
     try:
         inputs = prepare(model)
@@ -187,6 +194,7 @@ def create_reference(
             "tokenizer_hash": compute_tokenizer_hash(model.tokenizer),
         }
         paths = {}
+        sizes = {}
         origin: dict[str, Any] = {"batch_size": 1, "precision": dtype}
 
         def save(stage: StageName, path: Path) -> None:
@@ -196,6 +204,10 @@ def create_reference(
                 meta.runtime_versions["peft"] = origin["peft"]
             store(path, scores, inputs, meta, identity, stage, origin)
             paths[stage.value] = str(path)
+            sizes[stage.value] = {
+                suffix: Path(f"{path}.{suffix}").stat().st_size
+                for suffix in ("safetensors", "manifest.json", "inputs.json")
+            }
 
         save(StageName.BASE, out)
         if adapter is not None:
@@ -226,6 +238,7 @@ def create_reference(
         return {
             "base": f"{repo}@{revision}",
             "snapshots": paths,
+            "file_sizes_bytes": sizes,
             "prompts": len(inputs.prompts),
             "positions": sum(map(len, inputs.targets)),
             "origin": origin,

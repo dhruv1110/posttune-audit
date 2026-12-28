@@ -24,7 +24,7 @@ from .adapters.llamacpp import LlamaCppAdapter
 from .core.gguf_header import Inconclusive
 from .core.snapshot import sha256_file
 from .core.sources import Sources
-from .reference import Inputs, digest, identity_of, load_bundle, store
+from .reference import Inputs, check_output, digest, identity_of, load_bundle, store
 from .templates import Report, compare_settings
 
 
@@ -35,10 +35,22 @@ def measurements(summary: DivergenceSummary) -> Report:
         "jsd": [summary.jsd_lower_mean, summary.jsd_upper_mean],
         "tvd": [summary.tvd_lower_mean, summary.tvd_upper_mean],
         "jsd_width_p95": summary.jsd_width_p95,
+        "kld_direction": "reference_to_target",
         "kld_lower": summary.kld_lower_mean
         if math.isfinite(summary.kld_lower_mean)
         else "infinite",
     }
+
+
+def _reject_constant(value: str) -> None:
+    raise ValueError(f"Invalid JSON number {value}")
+
+
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Ambiguous JSON with duplicate fields.")
+    return result
 
 
 def answers(adapter: LlamaCppAdapter, inputs: Inputs) -> Report:
@@ -52,7 +64,9 @@ def answers(adapter: LlamaCppAdapter, inputs: Inputs) -> Report:
             prompt=prompt, max_tokens=128, temperature=0.0, repeat_penalty=1.0, seed=42
         )["choices"][0]
         try:
-            payload = json.loads(choice["text"])
+            payload = json.loads(
+                choice["text"], parse_constant=_reject_constant, object_pairs_hook=_unique_fields
+            )
             jsonschema.validate(payload, item.json_schema)
             valid = True
         except (ValueError, RecursionError, jsonschema.ValidationError):
@@ -95,6 +109,8 @@ def audit(
     cpu: bool = False,
 ) -> Report:
     started = time.monotonic()
+    if out:
+        check_output(out)
     snapshot, manifest, inputs = load_bundle(reference)
     header = Sources().header(str(target))
     settings = compare_settings(inputs.settings, header)
@@ -107,6 +123,7 @@ def audit(
         "source": f"{manifest.base_repo_id}@{manifest.base_revision_sha}",
         "native_rendering": False,
         "generation": None,
+        "peak_memory_bytes": None,
         "coverage": "TEMPLATE-ONLY",
         "status": "INCONCLUSIVE",
         "exit_code": 3,
@@ -118,7 +135,7 @@ def audit(
     ):
         result["message"] = "Vocabulary mismatch. Check the source revision and tokenizer."
         return result
-    if settings["status"] == "FAIL":
+    if any(f["status"] == "FAIL" for f in settings["findings"]):
         result["message"] = "Invalid token metadata. Verify the export before loading."
         return result
     ctx = max(
@@ -168,6 +185,7 @@ def audit(
         target_sha256=sha256_file(target),
         runtime=meta.runtime_versions,
         device=meta.device_class,
+        precision=meta.dtype,
         context=ctx,
         batch_size=1,
         file_type=header.metadata.get("general.file_type"),
@@ -175,4 +193,10 @@ def audit(
     )
     if out:
         store(out, scores, inputs, meta, identity_of(manifest), StageName.QUANT, result)
+        result["file_sizes_bytes"] = {
+            "quant": {
+                suffix: Path(f"{out}.{suffix}").stat().st_size
+                for suffix in ("safetensors", "manifest.json", "inputs.json")
+            }
+        }
     return result

@@ -104,8 +104,10 @@ def read_header(read: Callable[[int], bytes]) -> Header:
         if len(key) > 65535 or key in metadata:
             raise Inconclusive("Invalid or duplicate GGUF key.")
         metadata[key] = stream.value(stream.number("I"), key)
-    if metadata.get("split.count", 1) != 1:
+    if metadata.get("split.count", 1) != 1 or metadata.get("split.no", 0) != 0:
         raise Inconclusive("Split GGUF files require a merged local copy.")
+    if any(k.startswith("tokenizer.chat_template.") for k in metadata):
+        raise Inconclusive("Multiple named chat templates need a manual selection.")
     tokens = metadata.pop("tokenizer.ggml.tokens", [])
     if not isinstance(tokens, list):
         raise Inconclusive("Invalid GGUF vocabulary.")

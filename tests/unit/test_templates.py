@@ -195,3 +195,68 @@ def test_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(s, "fetch", lambda url: b"{}")
     with pytest.raises(Inconclusive):
         s.pin("org/model")
+
+
+def test_example_and_missing_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
+    runner = CliRunner()
+    assert runner.invoke(app, ["check-template"]).exit_code == 2
+    assert runner.invoke(app, ["check-template", "--example", "--base", "other"]).exit_code == 2
+    monkeypatch.setattr(Sources, "source", lambda self, base: SOURCE)
+    monkeypatch.setattr(
+        Sources, "header", lambda self, path: read_header(io.BytesIO(fixture()).read)
+    )
+    res = runner.invoke(app, ["check-template", "--example", "--json"])
+    assert res.exit_code == 0
+    report = json.loads(res.output)
+    assert report["status"] == "MATCH"
+    assert report["base"].endswith("@989aa7980e4cf806f80c7fef2b1adb7bc71aa306")
+    assert "@91cad51170dc346986eccefdc2dd33a9da36ead9/" in report["gguf"]
+
+
+def test_ambiguous_settings_and_insertions(tmp_path: Path) -> None:
+    header = read_header(io.BytesIO(fixture("Instructions\nhello")).read)
+    result = compare_settings(SOURCE, header)
+    assert result["findings"][0]["first_difference"]["inserted"] == "Instructions\n"
+    del header.metadata["tokenizer.ggml.eos_token_id"]
+    assert compare_settings(SOURCE, header)["exit_code"] == 3
+    config = tmp_path / "tokenizer_config.json"
+    config.write_text('{"chat_template":"first","chat_template":"second"}')
+    with pytest.raises(Inconclusive, match="Duplicate"):
+        Sources().source(str(tmp_path))
+
+
+def test_pin_same_branch_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    inputs = Sources()
+    urls: list[str] = []
+
+    def fetch(url: str) -> bytes:
+        urls.append(url)
+        return json.dumps({"sha": PIN, "siblings": []}).encode()
+
+    monkeypatch.setattr(inputs, "fetch", fetch)
+    assert inputs.pin("org/model") == inputs.pin("org/model@main")
+    assert len(urls) == 1
+
+
+def test_remote_stops_reading_after_header(monkeypatch: pytest.MonkeyPatch) -> None:
+    from collections.abc import Iterator
+
+    raw = fixture()
+    monkeypatch.setattr(Sources, "pin", lambda self, name: ("org/model", PIN, {"x.gguf"}))
+
+    class Stream(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield raw.ljust(65536, b"\0")
+            pytest.fail("Reader requested the next block after the header was complete.")
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            206, headers={"Content-Range": "bytes 0-131071/1000000"}, stream=Stream()
+        )
+
+    monkeypatch.setattr(
+        Sources, "_client", lambda self: httpx.Client(transport=httpx.MockTransport(respond))
+    )
+    inputs = Sources()
+    assert inputs.header("hf://org/model/x.gguf").size == len(raw)
+    assert inputs.fetched == 65536

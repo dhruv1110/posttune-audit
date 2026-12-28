@@ -26,8 +26,15 @@ def _safe(request: httpx.Request) -> None:
         raise Inconclusive("Unexpected Hub redirect. Use a local copy.")
 
 
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise Inconclusive("Duplicate configuration keys. Provide an unambiguous source.")
+    return result
+
+
 def _object(data: bytes) -> dict[str, Any]:
-    value = json.loads(data)
+    value = json.loads(data, object_pairs_hook=_unique)
     if not isinstance(value, dict):
         raise Inconclusive("Expected a JSON configuration object.")
     json.dumps(value, allow_nan=False)
@@ -42,6 +49,7 @@ class Sources:
         self.start = time.monotonic()
         self.base = ""
         self.target = ""
+        self._pins: dict[tuple[str, str], tuple[str, str, set[str]]] = {}
 
     def _budget(self) -> None:
         if time.monotonic() - self.start > 60:
@@ -75,13 +83,17 @@ class Sources:
         if not match or any(p in (".", "..") for p in re.split("[/@]", name)):
             raise Inconclusive("Use a local folder or owner/model@revision.")
         repo, rev = match.groups()
+        key = (repo, rev or "main")
+        if key in self._pins:
+            return self._pins[key]
         data = _object(self.fetch(f"{HUB}/api/models/{repo}/revision/{rev or 'main'}"))
         sha = data.get("sha")
         if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha):
             raise Inconclusive("Could not resolve a fixed model revision.")
-        if rev and len(rev) == 40 and sha != rev:
+        if rev and re.fullmatch("[0-9a-f]{40}", rev) and sha != rev:
             raise Inconclusive("Hub returned an unexpected revision.")
-        return repo, sha, {f["rfilename"] for f in data["siblings"]}
+        self._pins[key] = (repo, sha, {f["rfilename"] for f in data["siblings"]})
+        return self._pins[key]
 
     def source(self, base: str) -> dict[str, Any]:
         folder = Path(base)
@@ -109,7 +121,7 @@ class Sources:
                 config = _object(raw[name])
                 if name == "generation_config.json":
                     data["generation_eos"] = config.pop("eos_token_id", None)
-                data.update(config)
+                data.update({key: value for key, value in config.items() if value is not None})
         if "chat_template.jinja" in raw:
             data["chat_template"] = raw["chat_template.jinja"].decode()
         return data

@@ -93,6 +93,8 @@ def _render(result: Report) -> None:
                 f"Repeat JSD upper bounds · median {spread['median']:.6f}, max {spread['max']:.6f}"
             )
     console.print(table)
+    if "results" in result:
+        console.print("Peak memory was not measured. A dash means the task was skipped.")
     console.print(
         "JSD measures changes in next-token predictions. It does not rank answer quality."
     )
@@ -264,9 +266,12 @@ def run(
         ]
         if result["coverage"] == "FULL":
             info["snapshots"]["quant"] = str(out / "quant")
+            info["file_sizes_bytes"].update(result["file_sizes_bytes"])
             transitions.append(compare_files(out / "merged", out / "quant"))
         result.update(
             **info,
+            schema_version=1,
+            version=__version__,
             transitions=transitions,
             attribution="The export's relationship to the fresh merge is supplied by the user.",
         )

@@ -135,7 +135,10 @@ def target(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Header:
 def test_snapshot_check_sweep(target: Header) -> None:
     prefix = ".posttune/references/" + SHA
     args = ["snapshot", "create", "--base", BASE, "--out", prefix, "--offline"]
-    assert invoke(args)["positions"] == 128
+    saved = invoke(args)
+    assert saved["positions"] == 128
+    assert saved["file_sizes_bytes"]["base"]["manifest.json"] > 0
+    assert invoke([*args[:-2], prefix + ".safetensors", "--offline"], 3)
     assert invoke(args, 1)["status"] == "ERROR"
     cmd = ["check", "--base", BASE, "--target", "test.gguf"]
     result = invoke([*cmd, "--repeats", "5", "--out", "export", "--generate"])
@@ -181,7 +184,8 @@ def test_four_stages(target: Header) -> None:
     report = invoke(args)
     assert [s["to"] for s in report["transitions"]] == ["adapter", "merged", "quant"]
     assert load_bundle(Path("results/merged"))[1].merge_method == "naive"
-    assert Path("results/report.json").exists()
+    assert json.loads(Path("results/report.json").read_text()) == report
+    assert set(report["file_sizes_bytes"]) == {"base", "adapter", "merged", "quant"}
     shown = CliRunner().invoke(app, [*args[:-1], "another"])
     assert shown.exit_code == 0 and "Saved" in shown.output
     path.write_text("{}")

@@ -248,9 +248,14 @@ def diff_snapshots(
 @app.command("check-template")
 def template_command(
     gguf: Annotated[
-        str, typer.Option(help="Local GGUF v3 file or hf://owner/repo@revision/file.gguf.")
-    ],
-    base: Annotated[str, typer.Option(help="Source config folder or public owner/model@revision.")],
+        str | None, typer.Option(help="Local GGUF v3 file or hf://owner/repo@revision/file.gguf.")
+    ] = None,
+    base: Annotated[
+        str | None, typer.Option(help="Source config folder or public owner/model@revision.")
+    ] = None,
+    example: Annotated[
+        bool, typer.Option(help="Check a fixed public Qwen example online.")
+    ] = False,
     strict: Annotated[bool, typer.Option(help="Also fail on differences needing review.")] = False,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print a versioned JSON report.")
@@ -259,6 +264,16 @@ def template_command(
     """Check a GGUF chat template and special tokens without loading weights."""
     from posttune_audit.templates import check_template
 
+    if example:
+        if base is not None or gguf is not None:
+            raise typer.BadParameter("Use --example alone or provide --base and --gguf.")
+        base = "Qwen/Qwen2.5-1.5B-Instruct@989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+        gguf = (
+            "hf://Qwen/Qwen2.5-1.5B-Instruct-GGUF@91cad51170dc346986eccefdc2dd33a9da36ead9/"
+            "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+        )
+    if not base or not gguf:
+        raise typer.BadParameter("Supply --base and --gguf, or use --example for a public file.")
     report = check_template(base, gguf, strict)
     if json_output:
         typer.echo(json.dumps(report, indent=2, allow_nan=False))
@@ -277,12 +292,28 @@ def template_command(
                     + ("present" if report["template_present"] else "missing")
                 )
                 typer.echo("  Export end ID     " + json.dumps(report["export_eos_id"])[:120])
+        names = {
+            "template": "chat format",
+            "eos": "end of sequence",
+            "bos": "start of sequence",
+            "eot": "end of turn",
+        }
         for item in report["findings"]:
-            typer.echo(f"  {item['status']:<13} {item['field']}")
+            typer.echo(f"  {item['status']:<13} {names.get(item['field'], item['field'])}")
             if item["next_step"]:
+                if "first_difference" in item:
+                    change = item["first_difference"]
+                    typer.echo(f"    First change at character {change['character']}")
+                    if change.get("inserted"):
+                        typer.echo("    Added text   " + json.dumps(change["inserted"]))
                 for key in ("source", "export"):
                     typer.echo(f"    {key:<7} {json.dumps(item[key])[:400]}")
                 typer.echo("    " + item["next_step"])
+        if example and report.get("status") == "REVIEW":
+            typer.echo(
+                "The Qwen export uses extra braces in a tool-call example. "
+                "Compare a tool request in your app before changing the file."
+            )
         if "skipped" in report:
             typer.echo("  Unchecked     " + (", ".join(report["skipped"]) or "none"))
             typer.echo("  Source stop IDs   " + json.dumps(report["source_stop_ids"])[:120])

@@ -18,12 +18,18 @@ Report = dict[str, Any]
 ORDER = ("MATCH", "REVIEW", "FAIL", "INCONCLUSIVE")
 
 
-def _excerpt(a: str, b: str) -> tuple[str, str]:
+def _excerpt(a: str, b: str) -> tuple[str, str, Report]:
     pos = next(
         (i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y), min(len(a), len(b))
     )
     start = max(0, pos - 30)
-    return a[start : pos + 90], b[start : pos + 90]
+    change: Report = {"character": pos + 1}
+    # Only call text an insertion when removing it restores the entire source.
+    extra = len(b) - len(a)
+    if extra > 0 and a[pos:] == b[pos + extra :]:
+        change["inserted"] = b[pos : pos + min(extra, 120)]
+        change["truncated"] = extra > 120
+    return a[start : pos + 90], b[start : pos + 90], change
 
 
 def _special(source: Report, name: str) -> tuple[Any, Any]:
@@ -84,12 +90,16 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
     elif not isinstance(template, str):
         add("template", "INCONCLUSIVE", "present", None, "Check the GGUF template type.")
     elif original != template:
+        before, after, change = _excerpt(original, template)
         add(
             "template",
             "REVIEW",
-            *_excerpt(original, template),
-            "First difference shown. Review formatting and added instructions with the publisher.",
+            before,
+            after,
+            "The model may receive a different prompt. Check the formatting and any added "
+            "instructions with the publisher.",
         )
+        findings[-1]["first_difference"] = change
     else:
         add("template", "MATCH", "identical", "identical")
 
@@ -109,25 +119,36 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
         if idx is not None and header.tokens:
             actual = header.tokens[idx]
         dst = {"id": idx, "text": actual}
-        if name != "eos" and expected is None and text is None:
+        if text is not None and (not isinstance(text, str) or not text):
+            add(name, "INCONCLUSIVE", src, dst, "Provide a valid source token.")
+        elif name != "eos" and expected is None and text is None:
             skipped.append(name)
             partial[name] = {"source": src, "export": dst}
         elif expected is not None and (type(expected) is not int or expected < 0):
             add(name, "INCONCLUSIVE", src, dst, "Check the source token ID.")
-        elif (expected is None and text is None) or (idx is not None and not header.tokens):
+        elif (
+            (expected is None and not text)
+            or (idx is not None and not header.tokens)
+            or (name == "eos" and idx is None)
+        ):
             add(
                 name,
                 "INCONCLUSIVE",
                 src,
                 dst,
-                "Provide the source token mapping and GGUF vocabulary.",
+                "Provide the source token mapping, export token ID and GGUF vocabulary.",
             )
         elif (
             idx is None
             or (expected is not None and idx != expected)
             or (text is not None and text != actual)
         ):
-            add(name, "REVIEW", src, dst, "Check the intended special tokens and server overrides.")
+            action = (
+                "Replies may stop at a different point. Check the server's stop settings."
+                if name in ("eos", "eot")
+                else "Check how the server marks the start of a message."
+            )
+            add(name, "REVIEW", src, dst, action)
         else:
             add(name, "MATCH", src, dst)
     for key in ("add_bos_token", "add_eos_token"):
