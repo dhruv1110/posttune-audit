@@ -218,3 +218,44 @@ def diff_snapshots(
     )
     table.add_row("Top-1 Flip Rate", f"{summary.top1_flip_rate:.2%}")
     console.print(table)
+
+
+@app.command("check-template")
+def template_command(
+    gguf: Annotated[
+        str, typer.Option(help="Local GGUF v3 file or hf://owner/repo@revision/file.gguf.")
+    ],
+    base: Annotated[str, typer.Option(help="Source config folder or public owner/model@revision.")],
+    strict: Annotated[bool, typer.Option(help="Also fail on differences needing review.")] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print a versioned JSON report.")
+    ] = False,
+) -> None:
+    """Check a GGUF chat template and special tokens without loading weights."""
+    from posttune_audit.templates import check_template
+
+    report = check_template(base, gguf, strict)
+    if json_output:
+        typer.echo(json.dumps(report, indent=2, allow_nan=False))
+    else:
+        typer.echo(f"{report['status']}  |  {report['coverage']}  |  file settings only")
+        if "message" in report:
+            typer.echo(report["message"])
+        for item in report["findings"]:
+            typer.echo(f"  {item['status']:<13} {item['field']}")
+            if item["next_step"]:
+                for key in ("source", "export"):
+                    typer.echo(f"    {key:<7} {json.dumps(item[key])[:400]}")
+                typer.echo("    " + item["next_step"])
+        if "skipped" in report:
+            typer.echo("  Unchecked     " + (", ".join(report["skipped"]) or "none"))
+            typer.echo("  Source stop IDs   " + json.dumps(report["source_stop_ids"])[:120])
+        typer.echo("No server settings, model answers or safety properties were tested.")
+        typer.echo(f"{report['fetched_bytes']:,} bytes fetched in {report['elapsed_seconds']}s")
+        if report["exit_code"] in (0, 1) and "error" not in report:
+            typer.echo(
+                "Repeat   " + ascii(report["rerun"])[1:-1]
+                if not report["rerun"].isprintable()
+                else "Repeat   " + report["rerun"]
+            )
+    raise typer.Exit(report["exit_code"])
