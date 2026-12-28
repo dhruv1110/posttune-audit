@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from safetensors import SafetensorError
 from safetensors.numpy import load_file, save_file
 
 from posttune_audit.core.schemas import (
@@ -109,7 +110,13 @@ def load_snapshot(path: Path) -> tuple[StageLogprobs, SnapshotManifest]:
             f"expected {manifest.artifact_sha256}, got {actual_sha}"
         )
 
-    tensors = load_file(str(safetensors_path))
+    try:
+        tensors = load_file(str(safetensors_path))
+    except SafetensorError as exc:
+        raise ValueError("Invalid snapshot tensor file.") from exc
+    required = {"token_ids", "logprobs", "pos_offsets", "prompt_offsets", "tail_masses"}
+    if set(tensors) != required:
+        raise ValueError("Unexpected snapshot tensor names.")
     logprobs = StageLogprobs(
         token_ids=tensors["token_ids"],
         logprobs=tensors["logprobs"],

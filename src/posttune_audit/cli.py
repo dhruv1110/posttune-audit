@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Annotated
@@ -11,7 +12,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from posttune_audit import __version__
+from posttune_audit import __version__, commands
 from posttune_audit.core.hashing import compute_suite_hash
 from posttune_audit.core.snapshot import load_snapshot
 from posttune_audit.core.suite import load_suite
@@ -19,10 +20,15 @@ from posttune_audit.metrics.divergence import compare_snapshots
 
 app = typer.Typer(
     name="posttune-audit",
-    help="Stage-attributed, cross-runtime regression auditor for post-training LLM pipelines.",
+    help="Check GGUF chat settings and compare model predictions across training and export.",
     no_args_is_help=True,
 )
 console = Console()
+app.add_typer(commands.snapshots, name="snapshot", help="Save portable model predictions.")
+app.command()(commands.demo)
+app.command()(commands.check)
+app.command()(commands.run)
+app.command()(commands.sweep)
 
 
 def _version_callback(value: bool) -> None:
@@ -175,8 +181,22 @@ def diff_snapshots(
         typer.echo(f"Comparability precondition failed: {exc}", err=True)
         raise typer.Exit(code=3) from exc
 
-    summary = compare_snapshots(logprobs_a, logprobs_b)
+    try:
+        from posttune_audit.reference import load_bundle
+
+        prefixes = [
+            Path(str(p).removesuffix(".safetensors").removesuffix(".manifest.json"))
+            for p in (snapshot_a, snapshot_b)
+        ]
+        verified = any(Path(f"{p}.inputs.json").exists() for p in prefixes)
+        if verified and load_bundle(prefixes[0])[2] != load_bundle(prefixes[1])[2]:
+            raise ValueError("Stored scoring inputs differ.")
+        summary = compare_snapshots(logprobs_a, logprobs_b)
+    except (OSError, KeyError, ValueError) as exc:
+        typer.echo(f"Input validation failed: {exc}", err=True)
+        raise typer.Exit(code=3) from exc
     payload = {
+        "inputs_verified": verified,
         "mode": summary.mode,
         "stage_a": manifest_a.stage.value,
         "stage_b": manifest_b.stage.value,
@@ -192,7 +212,11 @@ def diff_snapshots(
         "top1_flip_rate": summary.top1_flip_rate,
     }
     if json_output:
-        typer.echo(json.dumps(payload, indent=2))
+        clean = {
+            k: "infinite" if isinstance(v, float) and not math.isfinite(v) else v
+            for k, v in payload.items()
+        }
+        typer.echo(json.dumps(clean, indent=2, allow_nan=False))
         return
 
     table = Table(
@@ -202,6 +226,7 @@ def diff_snapshots(
     table.add_column("Metric", style="bold")
     table.add_column("Value")
     table.add_row("Mode", summary.mode)
+    table.add_row("Scoring inputs", "Verified" if verified else "Legacy pair, manifests only")
     table.add_row("Prompts / Positions", f"{summary.num_prompts} / {summary.num_positions}")
     table.add_row(
         "Mean JSD Interval (nats)",

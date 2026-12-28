@@ -95,6 +95,16 @@ class LlamaCppAdapter:
         # Copy immediately so the next llm.reset()/eval() can reuse the internal score buffer.
         return np.array(self.llm.scores[start:end], dtype=np.float32, copy=True)
 
+    def score_pair(
+        self,
+        prompts: list[list[int]],
+        targets: list[list[int]],
+        candidates: list[np.ndarray],
+    ) -> tuple[StageLogprobs, StageLogprobs]:
+        """Save both the target's top tokens and its scores for the reference choices."""
+        logits = [self._eval_prompt_logits(p, t) for p, t in zip(prompts, targets, strict=True)]
+        return pack_adaptive_top_k(logits), extract_at_candidate_ids(logits, candidates)
+
     def score_teacher_forced(
         self,
         prompt_ids_list: list[list[int]],
