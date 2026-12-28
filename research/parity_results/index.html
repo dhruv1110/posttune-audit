@@ -1,0 +1,1881 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Check a GGUF model's chat settings, compare predictions and test structured answers after conversion.">
+      
+      
+      
+        <link rel="canonical" href="https://dhruv1110.github.io/posttune-audit/research/parity_results/">
+      
+      
+        <link rel="prev" href="../protocol/">
+      
+      
+        <link rel="next" href="../hub_license_audit/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Validation results - posttune-audit</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/guide.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#snapshot-validation-results" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="posttune-audit" class="md-header__button md-logo" aria-label="posttune-audit" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 19V7H4v12zm0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-7 14v-2h5v2zm-3.42-4L5.57 9H8.4l3.3 3.3c.39.39.39 1.03 0 1.42L8.42 17H5.59z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            posttune-audit
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Validation results
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/dhruv1110/posttune-audit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dhruv1110/posttune-audit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="posttune-audit" class="md-nav__button md-logo" aria-label="posttune-audit" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 19V7H4v12zm0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-7 14v-2h5v2zm-3.42-4L5.57 9H8.4l3.3 3.3c.39.39.39 1.03 0 1.42L8.42 17H5.59z"/></svg>
+
+    </a>
+    posttune-audit
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/dhruv1110/posttune-audit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dhruv1110/posttune-audit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your first check in five minutes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use the tools
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use the tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Check a release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Read a comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/model-checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare local models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research methods
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Research methods
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How saved predictions work
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/stage_semantics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What each step measures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/suite_spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The 64 test prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidence and studies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Evidence and studies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pilot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pilot results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation results
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-environment-pinned-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Environment &amp; Pinned Artifacts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Environment &amp; Pinned Artifacts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pinned-gguf-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pinned GGUF Artifacts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-verified-snapshot-storage-budget-200-mb-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Verified Snapshot Storage Budget (&lt; 20.0 MB Gate)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-phase-a-same-runtime-estimator-isolation-llamacpp-fp16-vs-quants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Phase A — Same-Runtime Estimator Isolation (llama.cpp FP16 vs. Quants)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Phase A — Same-Runtime Estimator Isolation (llama.cpp FP16 vs. Quants)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-live-audit-mode-mathcali-s_a-zero-intersection-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Live Audit Mode (\(\mathcal{I} = S_A\), Zero Intersection Loss)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-offline-snapshot-vs-snapshot-mode-mathcali-s_a-cap-s_b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Offline Snapshot-vs-Snapshot Mode (\(\mathcal{I} = S_A \cap S_B\))
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-upstream-llama-perplexity-kl-divergence-cross-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Upstream llama-perplexity --kl-divergence Cross-Check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-numerical-defect-caught-resolved-by-gate-0-spike" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Numerical Defect Caught &amp; Resolved by Gate-0 Spike
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-phase-b-cross-runtime-parity-factor-5-replicate-spread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Phase B — Cross-Runtime Parity &amp; Factor 5 Replicate Spread
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Phase B — Cross-Runtime Parity &amp; Factor 5 Replicate Spread">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-factor-5-intra-runtime-replicate-hardware-spread-r-5-identical-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Factor 5 Intra-Runtime Replicate Hardware Spread (\(R = 5\) Identical Runs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-cross-runtime-parity-transformers-mps-bfloat16-stage-0-vs-llamacpp-metal-ggufs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Cross-Runtime Parity (transformers MPS bfloat16 Stage 0 vs. llama.cpp Metal GGUFs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hub_license_audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model access notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Study plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Study plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../studies/study1_preregistration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controlled changes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../studies/study2_preregistration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public model sample
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-environment-pinned-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Environment &amp; Pinned Artifacts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Environment &amp; Pinned Artifacts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pinned-gguf-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pinned GGUF Artifacts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-verified-snapshot-storage-budget-200-mb-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Verified Snapshot Storage Budget (&lt; 20.0 MB Gate)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-phase-a-same-runtime-estimator-isolation-llamacpp-fp16-vs-quants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Phase A — Same-Runtime Estimator Isolation (llama.cpp FP16 vs. Quants)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Phase A — Same-Runtime Estimator Isolation (llama.cpp FP16 vs. Quants)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-live-audit-mode-mathcali-s_a-zero-intersection-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Live Audit Mode (\(\mathcal{I} = S_A\), Zero Intersection Loss)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-offline-snapshot-vs-snapshot-mode-mathcali-s_a-cap-s_b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Offline Snapshot-vs-Snapshot Mode (\(\mathcal{I} = S_A \cap S_B\))
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-upstream-llama-perplexity-kl-divergence-cross-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Upstream llama-perplexity --kl-divergence Cross-Check
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-numerical-defect-caught-resolved-by-gate-0-spike" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Numerical Defect Caught &amp; Resolved by Gate-0 Spike
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-phase-b-cross-runtime-parity-factor-5-replicate-spread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Phase B — Cross-Runtime Parity &amp; Factor 5 Replicate Spread
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Phase B — Cross-Runtime Parity &amp; Factor 5 Replicate Spread">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-factor-5-intra-runtime-replicate-hardware-spread-r-5-identical-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Factor 5 Intra-Runtime Replicate Hardware Spread (\(R = 5\) Identical Runs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-cross-runtime-parity-transformers-mps-bfloat16-stage-0-vs-llamacpp-metal-ggufs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Cross-Runtime Parity (transformers MPS bfloat16 Stage 0 vs. llama.cpp Metal GGUFs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="snapshot-validation-results">Snapshot validation results</h1>
+<p>All containment and lower-bound checks in this report used an absolute tolerance of <code>1e-5</code>. The compact and full-file formats cover different token positions. Their file sizes describe these specific workloads.</p>
+<p><strong>Execution Timestamp (UTC):</strong> <code>2026-12-15T02:55:25Z</code><br />
+<strong>Protocol Reference:</strong> <a href="../protocol/"><code>docs/research/protocol.md</code></a><br />
+<strong>Reproduction Command:</strong>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>scripts/run_parity_spike.py<span class="w"> </span>--out-dir<span class="w"> </span>.posttune/gate0_spike<span class="w"> </span>--replicates<span class="w"> </span><span class="m">5</span><span class="w"> </span>--hf-dtype<span class="w"> </span>bfloat16
+</code></pre></div></p>
+<hr />
+<h2 id="1-environment-pinned-artifacts">1. Environment &amp; Pinned Artifacts</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Platform / Hardware</strong></td>
+<td style="text-align: left;"><code>macOS-26.6-arm64</code> (Apple Silicon, 36 GB Unified Memory)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Python / Package</strong></td>
+<td style="text-align: left;">Python <code>3.12.16</code>, <code>posttune-audit 0.1.0.dev0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>HF Stack</strong></td>
+<td style="text-align: left;"><code>transformers 5.27.1</code>, <code>torch 2.15.0</code> (MPS, <code>bfloat16</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>llama.cpp</code> Stack</strong></td>
+<td style="text-align: left;"><code>llama-cpp-python 0.3.38</code> (Metal), Homebrew <code>llama.cpp 1.1.1</code> (<code>llama-perplexity</code>, <code>llama-quantize</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Base Checkpoint</strong></td>
+<td style="text-align: left;"><code>Qwen/Qwen2.5-7B-Instruct</code> @ <code>a09a35458c702b33eeacc393d103063234e8bc28</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GGUF Source Repo</strong></td>
+<td style="text-align: left;"><code>Qwen/Qwen2.5-7B-Instruct-GGUF</code> (4-shard FP16 merged via <code>llama-gguf-split</code>, then quantized via <code>llama-quantize</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>tokenizer_hash</code></strong></td>
+<td style="text-align: left;"><code>954c43fc3954ba7da3c5d630a8d0ccf67e13db9b7a3cd6a2fd5fa1bd3263b1db</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>chat_template_hash</code></strong></td>
+<td style="text-align: left;"><code>cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Diagnostic Suite</strong></td>
+<td style="text-align: left;"><code>builtin_fast</code> <code>v1.0.0</code> (<code>64</code> prompts, <code>1,374</code> target+EOS positions, <code>suite_hash = 4f3e0557b798b68de6764fac31b96c8284401a1c74cdf3d3368aeb63dd589451</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pinned-gguf-artifacts">Pinned GGUF Artifacts</h3>
+<ul>
+<li><code>FP16</code> (<code>15.238 GB</code>): SHA-256 <code>9bb32dfcb44385755f0e9118daccfdd655a176e6cfa3735a85afd47666d5e079</code></li>
+<li><code>Q8_0</code> (<code>8.099 GB</code>): SHA-256 <code>b7198628b54e7c4e450c14b3cd21adf0e2833dfea5959c5b4f1a662c4ffb6156</code></li>
+<li><code>Q5_K_M</code> (<code>5.445 GB</code>): SHA-256 <code>fa27c1eca86a8a7b26c042119df592df330c04ddefaa50359d4e146f8d530789</code></li>
+<li><code>Q4_K_M</code> (<code>4.683 GB</code>): SHA-256 <code>b63edbf069b47172f2ccf9fba64a10a7edd6ea717bf9284520ae78c0a8fdab29</code></li>
+</ul>
+<hr />
+<h2 id="2-verified-snapshot-storage-budget-200-mb-gate">2. Verified Snapshot Storage Budget (<code>&lt; 20.0 MB</code> Gate)</h2>
+<p>On <code>builtin_fast_v1</code> (<code>64</code> prompts, <code>1,374</code> target+EOS positions, max target length <code>45</code> tokens <span class="arithmatex">\(\le 76\)</span> cap, <code>n_ctx = 512</code>):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Snapshot Artifact</th>
+<th style="text-align: right;">Size (Bytes)</th>
+<th style="text-align: right;">Size (MB)</th>
+<th style="text-align: right;">Mean <span class="arithmatex">\(k_t\)</span></th>
+<th style="text-align: right;">p95 <span class="arithmatex">\(k_t\)</span></th>
+<th style="text-align: right;">Max <span class="arithmatex">\(k_t\)</span></th>
+<th style="text-align: right;">Mean Tail Mass</th>
+<th style="text-align: right;">Score Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>llamacpp_fp16.safetensors</code></td>
+<td style="text-align: right;">42,784</td>
+<td style="text-align: right;"><strong>0.0428</strong></td>
+<td style="text-align: right;">2.83</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;"><code>1.12e-4</code></td>
+<td style="text-align: right;">5.15</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llamacpp_q8_0.safetensors</code></td>
+<td style="text-align: right;">42,368</td>
+<td style="text-align: right;"><strong>0.0424</strong></td>
+<td style="text-align: right;">2.80</td>
+<td style="text-align: right;">5.4</td>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;"><code>1.11e-4</code></td>
+<td style="text-align: right;">4.81</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llamacpp_q5_k_m.safetensors</code></td>
+<td style="text-align: right;">39,976</td>
+<td style="text-align: right;"><strong>0.0400</strong></td>
+<td style="text-align: right;">2.58</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;"><code>1.10e-4</code></td>
+<td style="text-align: right;">4.99</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llamacpp_q4_k_m.safetensors</code></td>
+<td style="text-align: right;">41,320</td>
+<td style="text-align: right;"><strong>0.0413</strong></td>
+<td style="text-align: right;">2.70</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;"><code>1.06e-4</code></td>
+<td style="text-align: right;">4.78</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>hf_bfloat16.safetensors</code></td>
+<td style="text-align: right;">44,832</td>
+<td style="text-align: right;"><strong>0.0448</strong></td>
+<td style="text-align: right;">3.02</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;"><code>1.09e-4</code></td>
+<td style="text-align: right;">7.36</td>
+</tr>
+<tr>
+<td style="text-align: left;"><em>Reference: <code>llama-perplexity</code> <code>.kld</code> dump</em></td>
+<td style="text-align: right;"><em>853,124,000</em></td>
+<td style="text-align: right;"><strong><em>853.124</em></strong></td>
+<td style="text-align: right;"><em>152,064</em></td>
+<td style="text-align: right;"><em>152,064</em></td>
+<td style="text-align: right;"><em>152,064</em></td>
+<td style="text-align: right;"><em>0</em></td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key Result:</strong> Our CSR <code>.safetensors</code> snapshots average <strong>~42 KB (<code>0.042 MB</code>)</strong> — compared with <code>llama-perplexity</code>'s <code>853.1 MB</code> <code>.kld</code> dump on the same prompts with different scored positions and <strong>~465× below</strong> the hard <code>20.0 MB</code> worst-case cap.</p>
+<hr />
+<h2 id="3-phase-a-same-runtime-estimator-isolation-llamacpp-fp16-vs-quants">3. Phase A — Same-Runtime Estimator Isolation (<code>llama.cpp</code> FP16 vs. Quants)</h2>
+<p>Evaluated over all <code>1,374</code> target+EOS positions against exact <code>float64</code> full-vocabulary <code>JSD</code>, <code>TVD</code>, and <code>D_KL(P_fp16 || Q_quant)</code>:</p>
+<h3 id="31-live-audit-mode-mathcali-s_a-zero-intersection-loss">3.1 Live Audit Mode (<span class="arithmatex">\(\mathcal{I} = S_A\)</span>, Zero Intersection Loss)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Quant</th>
+<th style="text-align: right;">True Mean JSD</th>
+<th style="text-align: left;">Bounded JSD <code>[lo, hi]</code></th>
+<th style="text-align: right;">Mean JSD Width (nats)</th>
+<th style="text-align: right;">p95 JSD Width</th>
+<th style="text-align: center;">JSD Contain.</th>
+<th style="text-align: center;">TVD Contain.</th>
+<th style="text-align: right;">True Mean KLD</th>
+<th style="text-align: right;"><code>KLD_lower</code> Mean</th>
+<th style="text-align: right;">Mean KLD Gap</th>
+<th style="text-align: center;">KLD Sound.</th>
+<th style="text-align: right;">Top-1 Flip</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Q8_0</code></td>
+<td style="text-align: right;"><code>4.51e-5</code></td>
+<td style="text-align: left;"><code>[4.50e-5, 1.23e-4]</code></td>
+<td style="text-align: right;"><code>7.77e-5</code></td>
+<td style="text-align: right;"><code>5.56e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;"><code>1.81e-4</code></td>
+<td style="text-align: right;"><code>1.81e-4</code></td>
+<td style="text-align: right;"><code>3.80e-7</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;">0.29%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q5_K_M</code></td>
+<td style="text-align: right;"><code>2.26e-3</code></td>
+<td style="text-align: left;"><code>[2.26e-3, 2.34e-3]</code></td>
+<td style="text-align: right;"><code>8.20e-5</code></td>
+<td style="text-align: right;"><code>5.90e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;"><code>9.06e-3</code></td>
+<td style="text-align: right;"><code>9.05e-3</code></td>
+<td style="text-align: right;"><code>9.86e-6</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;">1.38%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q4_K_M</code></td>
+<td style="text-align: right;"><code>4.96e-3</code></td>
+<td style="text-align: left;"><code>[4.95e-3, 5.04e-3]</code></td>
+<td style="text-align: right;"><code>8.11e-5</code></td>
+<td style="text-align: right;"><code>5.76e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;"><code>2.55e-2</code></td>
+<td style="text-align: right;"><code>2.55e-2</code></td>
+<td style="text-align: right;"><code>4.15e-5</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;">2.26%</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-offline-snapshot-vs-snapshot-mode-mathcali-s_a-cap-s_b">3.2 Offline Snapshot-vs-Snapshot Mode (<span class="arithmatex">\(\mathcal{I} = S_A \cap S_B\)</span>)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Quant</th>
+<th style="text-align: right;">True Mean JSD</th>
+<th style="text-align: left;">Bounded JSD <code>[lo, hi]</code></th>
+<th style="text-align: right;">Mean JSD Width (nats)</th>
+<th style="text-align: right;">p95 JSD Width</th>
+<th style="text-align: center;">JSD Contain.</th>
+<th style="text-align: center;">TVD Contain.</th>
+<th style="text-align: right;">True Mean KLD</th>
+<th style="text-align: right;"><code>KLD_lower</code> Mean</th>
+<th style="text-align: right;">Mean KLD Gap</th>
+<th style="text-align: center;">KLD Sound.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Q8_0</code></td>
+<td style="text-align: right;"><code>4.51e-5</code></td>
+<td style="text-align: left;"><code>[4.50e-5, 1.26e-4]</code></td>
+<td style="text-align: right;"><code>8.13e-5</code></td>
+<td style="text-align: right;"><code>5.85e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;"><code>1.81e-4</code></td>
+<td style="text-align: right;"><code>1.81e-4</code></td>
+<td style="text-align: right;"><code>4.30e-7</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q5_K_M</code></td>
+<td style="text-align: right;"><code>2.26e-3</code></td>
+<td style="text-align: left;"><code>[2.26e-3, 2.36e-3]</code></td>
+<td style="text-align: right;"><code>1.00e-4</code></td>
+<td style="text-align: right;"><code>7.16e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;"><code>9.06e-3</code></td>
+<td style="text-align: right;"><code>9.04e-3</code></td>
+<td style="text-align: right;"><code>1.69e-5</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q4_K_M</code></td>
+<td style="text-align: right;"><code>4.96e-3</code></td>
+<td style="text-align: left;"><code>[4.95e-3, 5.06e-3]</code></td>
+<td style="text-align: right;"><code>1.17e-4</code></td>
+<td style="text-align: right;"><code>8.03e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+<td style="text-align: right;"><code>2.55e-2</code></td>
+<td style="text-align: right;"><code>2.50e-2</code></td>
+<td style="text-align: right;"><code>5.57e-4</code></td>
+<td style="text-align: center;"><strong>100.0%</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-upstream-llama-perplexity-kl-divergence-cross-check">3.3 Upstream <code>llama-perplexity --kl-divergence</code> Cross-Check</h3>
+<p>Upstream <code>llama-perplexity</code> evaluates every token in the rendered 64-prompt text file (including prompt tokens), whereas <code>posttune-audit</code> scores assistant target + EOS positions only. Both track identically in scale and monotonic ordering:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Quant</th>
+<th style="text-align: right;"><code>llama-perplexity</code> Mean KLD (full file)</th>
+<th style="text-align: right;"><code>llama-perplexity</code> p95 KLD</th>
+<th style="text-align: right;"><code>llama-perplexity</code> Max KLD</th>
+<th style="text-align: left;"><code>posttune-audit</code> Exact Target KLD (Mean / p95 / Max)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Q8_0</code></td>
+<td style="text-align: right;"><code>0.000222 ± 0.000018</code></td>
+<td style="text-align: right;"><code>0.001100</code></td>
+<td style="text-align: right;"><code>0.023866</code></td>
+<td style="text-align: left;"><code>0.000181</code> / <code>0.000827</code> / <code>0.023262</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q5_K_M</code></td>
+<td style="text-align: right;"><code>0.008329 ± 0.000730</code></td>
+<td style="text-align: right;"><code>0.038297</code></td>
+<td style="text-align: right;"><code>0.863345</code></td>
+<td style="text-align: left;"><code>0.009060</code> / <code>0.033112</code> / <code>0.869159</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q4_K_M</code></td>
+<td style="text-align: right;"><code>0.030793 ± 0.002690</code></td>
+<td style="text-align: right;"><code>0.156431</code></td>
+<td style="text-align: right;"><code>3.910518</code></td>
+<td style="text-align: left;"><code>0.025528</code> / <code>0.098328</code> / <code>2.829259</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-numerical-defect-caught-resolved-by-gate-0-spike">3.4 Numerical Defect Caught &amp; Resolved by Gate-0 Spike</h3>
+<p>During the initial Gate-0 run, computing residual tail mass via <code>1.0 - sum(exp(lp32))</code> suffered <code>float32</code> catastrophic cancellation at 1 ultra-peaked position (position <code>893</code> in <code>Q4_K_M</code>), clamping a true positive tail mass (<code>~1e-9</code>) to <code>0.0</code> and causing <code>KLD_lower = +inf</code>. Replacing subtraction-from-1 with direct <code>float64</code> complement summation over excluded vocabulary tokens (<code>snapshot.py</code>) and positive-sum complement accumulation (<code>divergence.py</code>) eliminated the defect completely, restoring <strong>100.0% (<code>1,374 / 1,374</code>)</strong> finite KLD lower-bound soundness (locked by a dedicated regression test in <code>tests/unit/test_divergence.py</code>).</p>
+<hr />
+<h2 id="4-phase-b-cross-runtime-parity-factor-5-replicate-spread">4. Phase B — Cross-Runtime Parity &amp; Factor 5 Replicate Spread</h2>
+<h3 id="41-factor-5-intra-runtime-replicate-hardware-spread-r-5-identical-runs">4.1 Factor 5 Intra-Runtime Replicate Hardware Spread (<span class="arithmatex">\(R = 5\)</span> Identical Runs)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Runtime / Backend</th>
+<th style="text-align: left;">Dtype</th>
+<th style="text-align: center;">Replicates (<span class="arithmatex">\(R\)</span>)</th>
+<th style="text-align: right;">Median Replicate JSD</th>
+<th style="text-align: right;">Max Replicate JSD</th>
+<th style="text-align: right;">Max Replicate TVD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>llama-cpp-python 0.3.38</code> (Metal)</td>
+<td style="text-align: left;"><code>gguf_f16</code></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: right;"><code>0.000e+00</code></td>
+<td style="text-align: right;"><code>0.000e+00</code></td>
+<td style="text-align: right;"><code>0.000e+00</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>transformers 5.27.1</code> / <code>torch 2.15.0</code> (MPS)</td>
+<td style="text-align: left;"><code>bfloat16</code></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: right;"><code>0.000e+00</code></td>
+<td style="text-align: right;"><code>0.000e+00</code></td>
+<td style="text-align: right;"><code>0.000e+00</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-cross-runtime-parity-transformers-mps-bfloat16-stage-0-vs-llamacpp-metal-ggufs">4.2 Cross-Runtime Parity (<code>transformers</code> MPS <code>bfloat16</code> Stage 0 vs. <code>llama.cpp</code> Metal GGUFs)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Target GGUF</th>
+<th style="text-align: left;">Live Mode JSD <code>[lo, hi]</code></th>
+<th style="text-align: right;">Mean Width</th>
+<th style="text-align: left;">Live Mode TVD <code>[lo, hi]</code></th>
+<th style="text-align: left;">Live Mode <code>KLD_lower</code> (Mean / p95)</th>
+<th style="text-align: right;">Top-1 Flip Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>FP16</code> <em>(cross-runtime floor)</em></td>
+<td style="text-align: left;"><code>[0.00396, 0.00404]</code></td>
+<td style="text-align: right;"><code>8.11e-5</code></td>
+<td style="text-align: left;"><code>[0.01784, 0.01793]</code></td>
+<td style="text-align: left;"><code>0.01941</code> / <code>0.06686</code></td>
+<td style="text-align: right;">1.75%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q8_0</code></td>
+<td style="text-align: left;"><code>[0.00392, 0.00400]</code></td>
+<td style="text-align: right;"><code>8.11e-5</code></td>
+<td style="text-align: left;"><code>[0.01773, 0.01782]</code></td>
+<td style="text-align: left;"><code>0.01954</code> / <code>0.06127</code></td>
+<td style="text-align: right;">1.46%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q5_K_M</code></td>
+<td style="text-align: left;"><code>[0.00516, 0.00525]</code></td>
+<td style="text-align: right;"><code>8.31e-5</code></td>
+<td style="text-align: left;"><code>[0.02112, 0.02120]</code></td>
+<td style="text-align: left;"><code>0.02821</code> / <code>0.09332</code></td>
+<td style="text-align: right;">2.26%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Q4_K_M</code></td>
+<td style="text-align: left;"><code>[0.00679, 0.00688]</code></td>
+<td style="text-align: right;"><code>8.36e-5</code></td>
+<td style="text-align: left;"><code>[0.02470, 0.02478]</code></td>
+<td style="text-align: left;"><code>0.03586</code> / <code>0.22670</code></td>
+<td style="text-align: right;">2.26%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key Engineering Takeaway for Month 1 Calibration:</strong>
+While intra-runtime replicate spread is <code>0.0</code> on Apple Silicon Metal/MPS, the <strong>cross-runtime kernel/conversion floor</strong> between <code>transformers</code> (<code>bfloat16</code> MPS) and <code>llama.cpp</code> (<code>FP16</code> Metal) is non-negligible (<code>JSD ≈ 0.0040</code>, vs. <code>0.000045</code> for same-runtime <code>FP16 → Q8_0</code>). Consequently, Stage 3 PTQ attribution should either compare against a same-runtime FP16 GGUF reference (for pure PTQ isolation) or evaluate cross-runtime drift against the empirically calibrated cross-runtime baseline bands populated in Month 1.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../protocol/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Validation protocol">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Validation protocol
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../hub_license_audit/" class="md-footer__link md-footer__link--next" aria-label="Next: Model access notes">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Model access notes
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.footer", "navigation.top", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
