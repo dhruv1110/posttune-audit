@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "posttune-audit"
 dynamic = ["version"]
-description = "Compare a GGUF file's chat format and stop tokens with the original model before downloading the full file."
+description = "Check chat settings before publishing a GGUF model and measure how predictions change after fine-tuning or conversion."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -69,7 +69,7 @@ posttune-audit = "posttune_audit.cli:app"
 Homepage = "https://github.com/dhruv1110/posttune-audit"
 Repository = "https://github.com/dhruv1110/posttune-audit"
 Issues = "https://github.com/dhruv1110/posttune-audit/issues"
-Documentation = "https://github.com/dhruv1110/posttune-audit/tree/main/docs"
+Documentation = "https://dhruv1110.github.io/posttune-audit/"
 Changelog = "https://github.com/dhruv1110/posttune-audit/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]

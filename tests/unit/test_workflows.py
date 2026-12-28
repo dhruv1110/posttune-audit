@@ -147,6 +147,8 @@ def test_snapshot_check_sweep(target: Header) -> None:
     assert result["repeat_spread"]["jsd_lower"]["max"] == 0
     assert result["live"]["jsd"][0] == 0
     assert invoke(["diff", prefix, "export"])["num_positions"] == 128
+    shown = CliRunner().invoke(app, ["diff", prefix, "export"])
+    assert "0 of 128" in shown.output and "actual answers" in shown.output
     assert invoke(["check", "--target", "test.gguf", "--base", "other/source@" + SHA], 3)
     assert invoke(["check", "--target", "test.gguf", "--base", "org/model"], 3)
     assert CliRunner().invoke(app, ["check", "--target", "test.gguf"]).exit_code == 2

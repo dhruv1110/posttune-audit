@@ -29,7 +29,7 @@ from . import (
 from .adapters.hf import HFAdapter
 from .core.gguf_header import Inconclusive
 from .core.snapshot import sha256_file
-from .core.sources import REPO, Sources
+from .core.sources import REPO, Sources, hub_input
 
 
 class Inputs(BaseModel):
@@ -176,6 +176,7 @@ def identity_of(manifest: SnapshotManifest) -> dict[str, Any]:
 def create_reference(
     base: str, out: Path, dtype: str, device: str, offline: bool, adapter: Path | None = None
 ) -> dict[str, Any]:
+    base = hub_input(base)
     match = REPO.fullmatch(base)
     if not match or any(p in (".", "..") for p in re.split("[/@]", base)):
         raise Inconclusive("Use owner/model@revision for the source.")

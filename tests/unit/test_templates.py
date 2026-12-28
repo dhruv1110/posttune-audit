@@ -260,3 +260,83 @@ def test_remote_stops_reading_after_header(monkeypatch: pytest.MonkeyPatch) -> N
     inputs = Sources()
     assert inputs.header("hf://org/model/x.gguf").size == len(raw)
     assert inputs.fetched == 65536
+
+
+@pytest.mark.parametrize("view", ["blob", "resolve"])
+def test_pasted_links(view: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = fixture()
+    seen = []
+
+    def respond(req: httpx.Request) -> httpx.Response:
+        _safe(req)
+        seen.append(str(req.url))
+        if req.url.path.startswith("/api/"):
+            assert req.url.path.endswith("/revision/release-1")
+            listing = {
+                "sha": PIN,
+                "siblings": [
+                    {"rfilename": x} for x in ["files/a model.gguf", "tokenizer_config.json"]
+                ],
+            }
+            return httpx.Response(200, stream=httpx.ByteStream(json.dumps(listing).encode()))
+        if req.url.path.endswith(".gguf"):
+            assert req.headers["range"].startswith("bytes=0-")
+            assert str(req.url).endswith(f"/resolve/{PIN}/files/a%20model.gguf")
+            return httpx.Response(
+                206,
+                headers={"Content-Range": f"bytes 0-{len(raw) - 1}/10000"},
+                stream=httpx.ByteStream(raw),
+            )
+        return httpx.Response(200, stream=httpx.ByteStream(json.dumps(SOURCE).encode()))
+
+    monkeypatch.setattr(
+        Sources, "_client", lambda self: httpx.Client(transport=httpx.MockTransport(respond))
+    )
+    result = CliRunner().invoke(
+        app,
+        [
+            "check-template",
+            "--json",
+            "--base",
+            "https://huggingface.co/org/base/tree/release-1?ignored=hidden",
+            "--gguf",
+            f"https://huggingface.co/org/export/{view}/release-1/files/a%20model.gguf?download=true#hidden",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.output)
+    assert report["status"] == "MATCH"
+    assert report["base"] == f"org/base@{PIN}"
+    assert report["gguf"] == f"hf://org/export@{PIN}/files/a model.gguf"
+    assert "hidden" not in result.output and all("?" not in url for url in seen)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://huggingface.co/owner/model",
+        "https://huggingface.co/owner/model/tree/main",
+        "https://other.example/org/export/blob/main/test.gguf",
+        "https://huggingface.co/user/model/resolve/main/%2E%2E/test.gguf",
+        "https://user:hidden@huggingface.co/org/model/blob/main/test.gguf",
+        "https://huggingface.co/a/b/blob/main/model.bin",
+    ],
+)
+def test_wrong_link_is_actionable_and_private(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Sources, "_client", lambda self: pytest.fail("Unexpected HTTP request"))
+    report = check_template("https://huggingface.co/org/model", url + "?key=hidden")
+    assert report["exit_code"] == 3 and "hidden" not in json.dumps(report)
+    assert "link" in report["message"]
+
+
+def test_helpful_demo_output(tmp_path: Path) -> None:
+    runner = CliRunner()
+    dest = str(tmp_path / "demo")
+    assert runner.invoke(app, ["demo", "--out", dest]).exit_code == 0
+    again = runner.invoke(app, ["demo", "--out", dest])
+    assert again.exit_code == 1 and "already exists" in again.output
+    check = runner.invoke(
+        app, ["check-template", "--base", dest, "--gguf", dest + "/custom.gguf", "--strict"]
+    )
+    assert check.exit_code == 1 and "intentional" in check.output
+    assert "Assistant:" in check.output and "Strict mode" in check.output

@@ -12,7 +12,7 @@ import httpx
 
 from . import __version__
 from .core.gguf_header import Header, Inconclusive
-from .core.sources import Sources
+from .core.sources import Sources, report_input
 
 Report = dict[str, Any]
 ORDER = ("MATCH", "REVIEW", "FAIL", "INCONCLUSIVE")
@@ -261,8 +261,8 @@ def check_template(base: str, gguf: str, strict: bool = False) -> Report:
     result.update(
         fetched_bytes=inputs.fetched,
         elapsed_seconds=round(time.monotonic() - inputs.start, 3),
-        base=inputs.base or base,
-        gguf=inputs.target or gguf,
+        base=inputs.base or report_input(base),
+        gguf=inputs.target or report_input(gguf),
     )
     args = ["posttune-audit", "check-template", "--base", result["base"], "--gguf", result["gguf"]]
     result["rerun"] = shlex.join(args + (["--strict"] if strict else []))

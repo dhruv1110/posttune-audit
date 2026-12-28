@@ -18,7 +18,8 @@ from rich.table import Table
 from . import __version__
 from .audit import audit, compare_files
 from .core.gguf_header import Inconclusive
-from .core.sources import REPO
+from .core.sources import REPO, hub_input
+from .explain import prediction_summary
 from .reference import create_reference, load_bundle
 from .templates import Report, check_template
 
@@ -28,7 +29,9 @@ Generate = Annotated[bool, typer.Option(help="Generate answers for the structure
 Cpu = Annotated[bool, typer.Option("--cpu", help="Disable GPU offload for llama.cpp.")]
 Offline = Annotated[bool, typer.Option(help="Use cached weights and a full source revision.")]
 Target = Annotated[Path, typer.Option(help="Trusted local GGUF v3 file.")]
-Base = Annotated[str, typer.Option(help="Hugging Face owner/model@revision.")]
+Base = Annotated[
+    str, typer.Option(help="Source model page on Hugging Face or owner/model@revision.")
+]
 Repeats = Annotated[
     int, typer.Option(min=1, max=20, help="Target scoring passes. Use 5 or more for studies.")
 ]
@@ -38,18 +41,21 @@ def _render(result: Report) -> None:
     console = Console(markup=False, highlight=False)
     if "examples" in result:
         table = Table(
-            title="Offline demo · synthetic GGUF headers", box=box.SIMPLE, title_justify="left"
+            title="Four example files · offline demo", box=box.SIMPLE, title_justify="left"
         )
         table.add_column("Example", no_wrap=True)
         table.add_column("Result", no_wrap=True)
         table.add_column("What to check")
         for example in result["examples"]:
-            action = next(
-                (f["next_step"] for f in example["findings"] if f["next_step"]),
-                "The required settings agree.",
-            )
+            name = Path(example["gguf"]).stem
+            action = {
+                "unchanged": "The required chat settings agree.",
+                "custom": "The file adds “Assistant: ”. Was that intentional?",
+                "missing": "No chat format. Check if your app supplies one.",
+                "bad-token": "Invalid stop token. Fix the export before release.",
+            }[name]
             table.add_row(
-                Path(example["gguf"]).stem,
+                name,
                 example["status"],
                 action,
                 style={"MATCH": "green", "REVIEW": "yellow", "FAIL": "red"}[example["status"]],
@@ -57,6 +63,8 @@ def _render(result: Report) -> None:
         console.print(table)
         if "rerun" in result:
             typer.echo("Try it   " + result["rerun"])
+        else:
+            typer.echo("Try a public model   posttune-audit check-template --example")
         return
     if "message" in result:
         console.print(result.get("status", "ERROR"), result["message"])
@@ -65,13 +73,28 @@ def _render(result: Report) -> None:
         for stage, path in result["snapshots"].items():
             console.print(f"  {stage:<10} {path}")
     if "transitions" in result:
+        console.print("JSD measures changes in next-token predictions between steps.")
         for step in result["transitions"]:
             lo, hi = step["jsd"]
             console.print(f"{step['from']} → {step['to']}   JSD {lo:.6f} – {hi:.6f}")
         console.print(result["attribution"])
     rows = result.get("results", [result] if "target" in result else [])
     if not rows:
+        if result.get("snapshots"):
+            console.print(
+                "Next, run posttune-audit check --reference PREFIX --target FILE.gguf "
+                "with your saved prefix and a trusted local file."
+            )
         return
+    for row in rows:
+        if "live" in row:
+            console.print(
+                row["target"], prediction_summary(row["top1_flip"], row["live"]["positions"])
+            )
+            if row["template"]["status"] != "MATCH":
+                console.print("Review the file settings separately with check-template.")
+            if not row.get("generation"):
+                console.print("Add --generate to test JSON answers and tool calls.")
     table = Table(title="Combined export and runtime change", box=box.SIMPLE)
     for name in ("File", "GB", "Settings", "Mean JSD range", "JSON", "Calls"):
         table.add_column(name)
@@ -148,6 +171,11 @@ def demo(
 
     def action() -> Report:
         if out is not None:
+            if out.exists():
+                raise FileExistsError(
+                    "Demo folder already exists. Pick a fresh --out folder "
+                    "or run posttune-audit demo without --out."
+                )
             result = demo_files(out)
             result["rerun"] = result["examples"][2]["rerun"]
             return result
@@ -187,18 +215,19 @@ def check(
 
     def action() -> Report:
         if base:
-            prefix = _lookup(base)
+            model = hub_input(base)
+            prefix = _lookup(model)
             if not Path(f"{prefix}.inputs.json").exists():
                 fallback = check_template(base, str(target))
                 fallback.update(
                     status="INCONCLUSIVE",
                     exit_code=3,
                     message=f"No local reference. Run posttune-audit snapshot create "
-                    f"--base {base} --out {prefix} to load the base weights.",
+                    f"--base {model} --out {prefix} to load the base weights.",
                 )
                 return fallback
             _, manifest, _ = load_bundle(prefix)
-            if base != f"{manifest.base_repo_id}@{manifest.base_revision_sha}" or (
+            if model != f"{manifest.base_repo_id}@{manifest.base_revision_sha}" or (
                 manifest.stage.value != "base"
             ):
                 raise Inconclusive("Cached reference is for a different source.")

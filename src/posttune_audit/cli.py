@@ -16,19 +16,27 @@ from posttune_audit import __version__, commands
 from posttune_audit.core.hashing import compute_suite_hash
 from posttune_audit.core.snapshot import load_snapshot
 from posttune_audit.core.suite import load_suite
+from posttune_audit.explain import prediction_summary, show_settings
 from posttune_audit.metrics.divergence import compare_snapshots
 
 app = typer.Typer(
     name="posttune-audit",
-    help="Check GGUF chat settings and compare model predictions across training and export.",
+    help="Check a converted model's chat settings or compare its predictions. "
+    "Try posttune-audit demo offline or posttune-audit check-template --example online.",
+    add_completion=False,
     no_args_is_help=True,
 )
 console = Console()
-app.add_typer(commands.snapshots, name="snapshot", help="Save portable model predictions.")
-app.command()(commands.demo)
-app.command()(commands.check)
-app.command()(commands.run)
-app.command()(commands.sweep)
+app.add_typer(
+    commands.snapshots,
+    name="snapshot",
+    rich_help_panel="Compare local models",
+    help="Save predictions from the original model.",
+)
+app.command(rich_help_panel="Start here")(commands.demo)
+app.command(rich_help_panel="Compare local models")(commands.check)
+app.command(rich_help_panel="Compare local models")(commands.run)
+app.command(rich_help_panel="Compare local models")(commands.sweep)
 
 
 def _version_callback(value: bool) -> None:
@@ -53,7 +61,7 @@ def main(
     """posttune-audit CLI root."""
 
 
-@app.command("suite-info")
+@app.command("suite-info", rich_help_panel="Explore saved results")
 def suite_info(
     suite: Annotated[
         str,
@@ -64,7 +72,7 @@ def suite_info(
         typer.Option("--json", help="Emit machine-readable JSON output."),
     ] = False,
 ) -> None:
-    """Inspect a built-in or custom diagnostic suite and print its canonical SHA-256 hash."""
+    """See which prompts and skills are tested."""
     try:
         items = load_suite(suite)
     except (FileNotFoundError, ValueError) as exc:
@@ -95,7 +103,7 @@ def suite_info(
     console.print(table)
 
 
-@app.command("inspect")
+@app.command("inspect", rich_help_panel="Explore saved results")
 def inspect_snapshot(
     snapshot: Annotated[
         Path,
@@ -106,7 +114,7 @@ def inspect_snapshot(
         typer.Option("--json", help="Emit machine-readable JSON output."),
     ] = False,
 ) -> None:
-    """Verify SHA-256 integrity and display metadata for a Snapshot Schema v1 artifact."""
+    """Verify a saved prediction file and see how it was made."""
     try:
         _logprobs, manifest = load_snapshot(snapshot)
     except FileNotFoundError as exc:
@@ -147,7 +155,7 @@ def inspect_snapshot(
     console.print(table)
 
 
-@app.command("diff")
+@app.command("diff", rich_help_panel="Explore saved results")
 def diff_snapshots(
     snapshot_a: Annotated[
         Path,
@@ -164,7 +172,7 @@ def diff_snapshots(
         typer.Option("--json", help="Emit machine-readable JSON output."),
     ] = False,
 ) -> None:
-    """Compare two saved snapshots (Offline Intersection Mode) with hard comparability checks."""
+    """Compare two sets of saved predictions without loading a model."""
     try:
         logprobs_a, manifest_a = load_snapshot(snapshot_a)
         logprobs_b, manifest_b = load_snapshot(snapshot_b)
@@ -219,6 +227,18 @@ def diff_snapshots(
         typer.echo(json.dumps(clean, indent=2, allow_nan=False))
         return
 
+    if verified:
+        console.print(prediction_summary(summary.top1_flip_rate, summary.num_positions))
+    else:
+        console.print(
+            "Older snapshots lack the exact inputs. Confirm the prompts and answers "
+            "match before interpreting these scores."
+        )
+    console.print(
+        "JSD measures prediction differences. TVD measures how much probability moved. "
+        "KLD measures how much the second model underweights the first model's choices. "
+        "Ranges account for omitted tokens."
+    )
     table = Table(
         title=f"Snapshot Diff: {manifest_a.stage.value} ({manifest_a.dtype}) -> "
         f"{manifest_b.stage.value} ({manifest_b.dtype})"
@@ -245,13 +265,13 @@ def diff_snapshots(
     console.print(table)
 
 
-@app.command("check-template")
+@app.command("check-template", rich_help_panel="Start here")
 def template_command(
     gguf: Annotated[
-        str | None, typer.Option(help="Local GGUF v3 file or hf://owner/repo@revision/file.gguf.")
+        str | None, typer.Option(help="Paste a Hugging Face .gguf file link or use a local file.")
     ] = None,
     base: Annotated[
-        str | None, typer.Option(help="Source config folder or public owner/model@revision.")
+        str | None, typer.Option(help="Original model page, owner/model or local settings folder.")
     ] = None,
     example: Annotated[
         bool, typer.Option(help="Check a fixed public Qwen example online.")
@@ -261,7 +281,11 @@ def template_command(
         bool, typer.Option("--json", help="Print a versioned JSON report.")
     ] = False,
 ) -> None:
-    """Check a GGUF chat template and special tokens without loading weights."""
+    """Compare chat formatting and stop tokens without running a model.
+
+    Use --example for a public check. For your own conversion, copy the original
+    model page into --base and a link from Files and versions into --gguf.
+    """
     from posttune_audit.templates import check_template
 
     if example:
@@ -273,66 +297,13 @@ def template_command(
             "qwen2.5-1.5b-instruct-q4_k_m.gguf"
         )
     if not base or not gguf:
-        raise typer.BadParameter("Supply --base and --gguf, or use --example for a public file.")
+        raise typer.BadParameter(
+            "Provide the original model page with --base and the converted file with --gguf. "
+            "Try --example for a guided check."
+        )
     report = check_template(base, gguf, strict)
     if json_output:
         typer.echo(json.dumps(report, indent=2, allow_nan=False))
     else:
-        colors = {"MATCH": "green", "REVIEW": "yellow", "FAIL": "red", "ERROR": "red"}
-        typer.secho(
-            f"{report['status']}  |  {report['coverage']}  |  file settings only",
-            fg=colors.get(report["status"], "yellow"),
-            bold=True,
-        )
-        if "message" in report:
-            typer.echo(report["message"])
-            if "template_present" in report:
-                typer.echo(
-                    "  Export template   "
-                    + ("present" if report["template_present"] else "missing")
-                )
-                typer.echo("  Export end ID     " + json.dumps(report["export_eos_id"])[:120])
-        names = {
-            "template": "chat format",
-            "eos": "end of sequence",
-            "bos": "start of sequence",
-            "eot": "end of turn",
-        }
-        for item in report["findings"]:
-            typer.echo(f"  {item['status']:<13} {names.get(item['field'], item['field'])}")
-            if item["next_step"]:
-                if "first_difference" in item:
-                    change = item["first_difference"]
-                    typer.echo(f"    First change at character {change['character']}")
-                    if change.get("inserted"):
-                        typer.echo("    Added text   " + json.dumps(change["inserted"]))
-                for key in ("source", "export"):
-                    typer.echo(f"    {key:<7} {json.dumps(item[key])[:400]}")
-                typer.echo("    " + item["next_step"])
-        if example and report.get("status") == "REVIEW":
-            typer.echo(
-                "The Qwen export uses extra braces in a tool-call example. "
-                "Compare a tool request in your app before changing the file."
-            )
-        if "skipped" in report:
-            typer.echo("  Unchecked     " + (", ".join(report["skipped"]) or "none"))
-            typer.echo("  Source stop IDs   " + json.dumps(report["source_stop_ids"])[:120])
-            if report["export_end_of_turn"] is not None:
-                typer.echo(
-                    "  Export end-of-turn ID   " + json.dumps(report["export_end_of_turn"])[:120]
-                )
-            if report["source_stop_strings"]:
-                typer.echo(
-                    "  Source stop strings   " + json.dumps(report["source_stop_strings"])[:120]
-                )
-            if "additional_stop_ids" in report["skipped"] or report["source_stop_strings"]:
-                typer.echo("  Verify additional stop settings in your server configuration.")
-        typer.echo("No server settings, model answers or safety properties were tested.")
-        typer.echo(f"{report['fetched_bytes']:,} bytes fetched in {report['elapsed_seconds']}s")
-        if report["exit_code"] in (0, 1) and "error" not in report:
-            typer.echo(
-                "Repeat   " + ascii(report["rerun"])[1:-1]
-                if not report["rerun"].isprintable()
-                else "Repeat   " + report["rerun"]
-            )
+        show_settings(report, example=example)
     raise typer.Exit(report["exit_code"])
