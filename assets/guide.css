@@ -17,7 +17,11 @@
   margin-bottom: .65em;
 }
 .md-typeset h2 { font-weight: 650; letter-spacing: -.022em; }
-.md-typeset .md-button { margin: .3em .35em .3em 0; border-radius: .4em; }
+.md-typeset .md-button {
+  color: var(--md-typeset-a-color);
+  margin: .3em .35em .3em 0;
+  border-radius: .4em;
+}
 .md-typeset .md-button--primary {
   background-color: #006961;
   color: white;
@@ -37,3 +41,9 @@
 }
 .md-typeset table:not([class]) th { font-size: .72rem; }
 .md-typeset .arithmatex { overflow-x: auto; }
+.md-typeset pre > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 2.4rem;
+}
+.md-typeset .md-clipboard { color: var(--md-typeset-a-color); }
