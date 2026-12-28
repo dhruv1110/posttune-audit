@@ -49,6 +49,7 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
     meta = header.metadata
     findings: list[Report] = []
     skipped: list[str] = []
+    partial: Report = {}
 
     def add(field: str, status: str, src: Any, dst: Any, action: str = "") -> None:
         findings.append(
@@ -106,8 +107,11 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
         if idx is not None and header.tokens:
             actual = header.tokens[idx]
         dst = {"id": idx, "text": actual}
-        if name == "bos" and idx is None and expected is None and text is None:
+        if name == "bos" and expected is None and text is None:
             skipped.append(name)
+            partial[name] = {"source": src, "export": dst}
+        elif expected is not None and (type(expected) is not int or expected < 0):
+            add(name, "INCONCLUSIVE", src, dst, "Check the source token ID.")
         elif (expected is None and text is None) or (idx is not None and not header.tokens):
             add(
                 name,
@@ -126,10 +130,11 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
             add(name, "MATCH", src, dst)
     for key in ("add_bos_token", "add_eos_token"):
         a, b = source.get(key), meta.get("tokenizer.ggml." + key)
-        if a is None and b is None:
-            skipped.append(key)
-        elif (a is not None and type(a) is not bool) or (b is not None and type(b) is not bool):
+        if (a is not None and type(a) is not bool) or (b is not None and type(b) is not bool):
             add(key, "INCONCLUSIVE", a, b, "Expected a boolean setting.")
+        elif a is None or b is None:
+            skipped.append(key)
+            partial[key] = {"source": a, "export": b}
         elif a is not b:
             add(key, "REVIEW", a, b, "Check automatic insertion in your runtime.")
         else:
@@ -139,10 +144,13 @@ def compare_settings(source: Report, header: Header, strict: bool = False) -> Re
         "status": status,
         "findings": findings,
         "skipped": skipped,
+        "unchecked_values": partial,
         "exit_code": 3
         if status == "INCONCLUSIVE"
         else int(status == "FAIL" or (strict and status == "REVIEW")),
-        "source_stop_ids": source.get("generation_eos", source.get("eos_token_id")),
+        "source_stop_ids": source.get("generation_eos")
+        if source.get("generation_eos") is not None
+        else _special(source, "eos")[0],
         "source_stop_strings": source.get("stop_strings"),
         "export_end_of_turn": meta.get("tokenizer.ggml.eot_token_id"),
         "header_sha256": header.sha256,

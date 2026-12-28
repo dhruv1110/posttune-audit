@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -67,7 +68,10 @@ class _Reader:
             data = self.take(struct.calcsize(fmt))
             if kind == 7 and data not in (b"\x00", b"\x01"):
                 raise Inconclusive("Invalid GGUF boolean.")
-            return struct.unpack(fmt, data)[0]
+            value = struct.unpack(fmt, data)[0]
+            if isinstance(value, float) and not math.isfinite(value):
+                raise Inconclusive("Non-finite GGUF metadata value.")
+            return value
         if kind != 9:
             raise Inconclusive("Unsupported GGUF metadata type.")
         item, count = self.number("I"), self.number("Q")

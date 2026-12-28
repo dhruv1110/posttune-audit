@@ -30,6 +30,7 @@ def _object(data: bytes) -> dict[str, Any]:
     value = json.loads(data)
     if not isinstance(value, dict):
         raise Inconclusive("Expected a JSON configuration object.")
+    json.dumps(value, allow_nan=False)
     return value
 
 

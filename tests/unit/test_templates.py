@@ -78,6 +78,9 @@ def test_command(tmp_path: Path) -> None:
 
 def test_settings() -> None:
     header = read_header(io.BytesIO(fixture()).read)
+    optional = compare_settings({**SOURCE, "add_bos_token": None}, header, strict=True)
+    assert optional["status"] == "MATCH"
+    assert optional["unchecked_values"]["add_bos_token"] == {"source": None, "export": True}
     configs: list[dict[str, object]] = [
         {"add_bos_token": False},
         {"add_bos_token": 1},
